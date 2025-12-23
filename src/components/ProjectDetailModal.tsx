@@ -85,15 +85,25 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
   // Get daily reports for this project within date range
   const projectDailyReports = mockDailyReports.filter(report => {
     if (report.projectId !== project.id) return false;
-    if (!dateRange?.from || !dateRange?.to) return true;
+    if (!dateRange?.from) return true;
+
     const reportDate = new Date(report.date);
+
+    // If only one date is selected, treat it as a single-day range
+    if (!dateRange.to) {
+      return format(reportDate, 'yyyy-MM-dd') === format(dateRange.from, 'yyyy-MM-dd');
+    }
+
     return isWithinInterval(reportDate, { start: dateRange.from, end: dateRange.to });
   });
 
   // Generate daily data for chart based on date range
   const generateDailyData = () => {
-    if (!dateRange?.from || !dateRange?.to) return [];
-    const days = eachDayOfInterval({ start: dateRange.from, end: dateRange.to });
+    if (!dateRange?.from) return [];
+
+    const effectiveTo = dateRange.to ?? dateRange.from;
+    const days = eachDayOfInterval({ start: dateRange.from, end: effectiveTo });
+
     return days.map(day => {
       const report = projectDailyReports.find(r => 
         format(new Date(r.date), 'yyyy-MM-dd') === format(day, 'yyyy-MM-dd')
@@ -202,8 +212,10 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
     // Date range
     doc.setTextColor(200, 200, 200);
     doc.setFontSize(10);
-    const dateRangeText = dateRange?.from && dateRange?.to
-      ? `${pdfTextLocal.period}: ${format(dateRange.from, 'dd.MM.yyyy')} - ${format(dateRange.to, 'dd.MM.yyyy')}`
+    const dateRangeText = dateRange?.from
+      ? dateRange.to
+        ? `${pdfTextLocal.period}: ${format(dateRange.from, 'dd.MM.yyyy')} - ${format(dateRange.to, 'dd.MM.yyyy')}`
+        : `${pdfTextLocal.period}: ${format(dateRange.from, 'dd.MM.yyyy')}`
       : pdfTextLocal.allDates;
     doc.text(dateRangeText, 14, 47);
     
@@ -453,7 +465,14 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
                 mode="range"
                 defaultMonth={dateRange?.from}
                 selected={dateRange}
-                onSelect={setDateRange}
+                onSelect={(range) =>
+                  setDateRange(
+                    range ?? {
+                      from: startOfMonth(new Date()),
+                      to: endOfMonth(new Date()),
+                    }
+                  )
+                }
                 numberOfMonths={2}
                 locale={ru}
                 className="pointer-events-auto"
