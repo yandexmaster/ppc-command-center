@@ -4,10 +4,27 @@ import { Badge } from '@/components/ui/badge';
 import { Plus, Sparkles, CheckCircle, XCircle, Clock, Lightbulb } from 'lucide-react';
 import { mockDiaryEntries } from '@/data/mockData';
 import { cn } from '@/lib/utils';
+import { DiaryEntry } from '@/types';
+import AddHypothesisModal from './AddHypothesisModal';
+import { toast } from 'sonner';
 
 const DiaryView = () => {
-  const [entries] = useState(mockDiaryEntries);
+  const [entries, setEntries] = useState<DiaryEntry[]>(mockDiaryEntries);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [addModalOpen, setAddModalOpen] = useState(false);
+
+  const addEntry = (entry: DiaryEntry) => {
+    setEntries([entry, ...entries]);
+  };
+
+  const updateStatus = (id: string, status: 'success' | 'failure', actualResult?: string) => {
+    setEntries(entries.map(e => 
+      e.id === id 
+        ? { ...e, status, actualResult: actualResult || (status === 'success' ? 'Гипотеза подтверждена' : 'Гипотеза не подтверждена') }
+        : e
+    ));
+    toast.success(status === 'success' ? 'Гипотеза отмечена как успешная' : 'Гипотеза отмечена как неудачная');
+  };
 
   const getStatusIcon = (status: string) => {
     switch (status) {
@@ -40,6 +57,7 @@ const DiaryView = () => {
     setIsAnalyzing(true);
     await new Promise(resolve => setTimeout(resolve, 2000));
     setIsAnalyzing(false);
+    toast.success('Анализ завершён');
   };
 
   const stats = {
@@ -50,139 +68,157 @@ const DiaryView = () => {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold text-foreground">Дневник гипотез</h2>
-          <p className="text-sm text-muted-foreground">Тестируйте и фиксируйте результаты</p>
-        </div>
-        <div className="flex gap-3">
-          <Button variant="outline" onClick={handleAnalyze} disabled={isAnalyzing}>
-            {isAnalyzing ? (
-              <>
-                <div className="w-4 h-4 border-2 border-primary/30 border-t-primary rounded-full animate-spin mr-2" />
-                Анализ...
-              </>
-            ) : (
-              <>
-                <Sparkles className="w-4 h-4 mr-2" />
-                AI Анализ
-              </>
-            )}
-          </Button>
-          <Button>
-            <Plus className="w-4 h-4 mr-2" />
-            Новая гипотеза
-          </Button>
-        </div>
-      </div>
-
-      {/* Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="glass rounded-xl p-4 text-center">
-          <p className="text-2xl font-bold text-foreground">{stats.total}</p>
-          <p className="text-sm text-muted-foreground">Всего</p>
-        </div>
-        <div className="glass rounded-xl p-4 text-center">
-          <p className="text-2xl font-bold text-success">{stats.success}</p>
-          <p className="text-sm text-muted-foreground">Успешных</p>
-        </div>
-        <div className="glass rounded-xl p-4 text-center">
-          <p className="text-2xl font-bold text-destructive">{stats.failure}</p>
-          <p className="text-sm text-muted-foreground">Неудачных</p>
-        </div>
-        <div className="glass rounded-xl p-4 text-center">
-          <p className="text-2xl font-bold text-warning">{stats.pending}</p>
-          <p className="text-sm text-muted-foreground">Ожидают</p>
-        </div>
-      </div>
-
-      {/* Entries list */}
-      <div className="space-y-4">
-        {entries.map((entry, index) => (
-          <div
-            key={entry.id}
-            className="glass rounded-2xl p-6 animate-slide-up"
-            style={{ animationDelay: `${index * 100}ms` }}
-          >
-            <div className="flex items-start justify-between gap-4 mb-4">
-              <div className="flex items-start gap-3">
-                <div className="mt-1">
-                  {getStatusIcon(entry.status)}
-                </div>
-                <div>
-                  <h3 className="font-semibold text-foreground">{entry.hypothesis}</h3>
-                  <p className="text-sm text-muted-foreground mt-1">Проверка: {entry.checkDate}</p>
-                </div>
-              </div>
-              <Badge variant={getStatusVariant(entry.status) as any}>
-                {getStatusLabel(entry.status)}
-              </Badge>
-            </div>
-
-            <div className="grid sm:grid-cols-2 gap-4 mb-4">
-              <div className="p-3 rounded-lg bg-muted/30">
-                <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Причина</p>
-                <p className="text-sm text-foreground">{entry.reason}</p>
-              </div>
-              <div className="p-3 rounded-lg bg-muted/30">
-                <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Ожидание</p>
-                <p className="text-sm text-foreground">{entry.expectedResult}</p>
-              </div>
-            </div>
-
-            {entry.actualResult && (
-              <div className={cn(
-                "p-3 rounded-lg",
-                entry.status === 'success' ? "bg-success/10 border border-success/20" : "bg-destructive/10 border border-destructive/20"
-              )}>
-                <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Фактический результат</p>
-                <p className={cn(
-                  "text-sm",
-                  entry.status === 'success' ? "text-success" : "text-destructive"
-                )}>
-                  {entry.actualResult}
-                </p>
-              </div>
-            )}
-
-            {entry.status === 'pending' && (
-              <div className="flex gap-3 mt-4">
-                <Button variant="success" size="sm" className="flex-1">
-                  <CheckCircle className="w-4 h-4 mr-2" />
-                  Успешно
-                </Button>
-                <Button variant="destructive" size="sm" className="flex-1">
-                  <XCircle className="w-4 h-4 mr-2" />
-                  Неудачно
-                </Button>
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-
-      {/* AI Insights */}
-      <div className="glass rounded-2xl p-6 border-primary/30">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center">
-            <Lightbulb className="w-5 h-5 text-primary-foreground" />
-          </div>
+    <>
+      <div className="space-y-6">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h3 className="font-semibold text-foreground">AI Инсайты</h3>
-            <p className="text-sm text-muted-foreground">На основе анализа гипотез</p>
+            <h2 className="text-xl font-bold text-foreground">Дневник гипотез</h2>
+            <p className="text-sm text-muted-foreground">Тестируйте и фиксируйте результаты</p>
+          </div>
+          <div className="flex gap-3">
+            <Button variant="outline" onClick={handleAnalyze} disabled={isAnalyzing}>
+              {isAnalyzing ? (
+                <>
+                  <div className="w-4 h-4 border-2 border-primary/30 border-t-primary rounded-full animate-spin mr-2" />
+                  Анализ...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-4 h-4 mr-2" />
+                  AI Анализ
+                </>
+              )}
+            </Button>
+            <Button onClick={() => setAddModalOpen(true)}>
+              <Plus className="w-4 h-4 mr-2" />
+              Новая гипотеза
+            </Button>
           </div>
         </div>
-        <div className="p-4 rounded-lg bg-muted/30">
-          <p className="text-sm text-foreground">
-            💡 <strong>Паттерн обнаружен:</strong> Гипотезы связанные с креативами в ВКонтакте имеют 
-            успешность 67%, в то время как изменения ставок показывают успешность 82%. 
-            Рекомендуем сфокусироваться на оптимизации ставок.
-          </p>
+
+        {/* Stats */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="glass rounded-xl p-4 text-center">
+            <p className="text-2xl font-bold text-foreground">{stats.total}</p>
+            <p className="text-sm text-muted-foreground">Всего</p>
+          </div>
+          <div className="glass rounded-xl p-4 text-center">
+            <p className="text-2xl font-bold text-success">{stats.success}</p>
+            <p className="text-sm text-muted-foreground">Успешных</p>
+          </div>
+          <div className="glass rounded-xl p-4 text-center">
+            <p className="text-2xl font-bold text-destructive">{stats.failure}</p>
+            <p className="text-sm text-muted-foreground">Неудачных</p>
+          </div>
+          <div className="glass rounded-xl p-4 text-center">
+            <p className="text-2xl font-bold text-warning">{stats.pending}</p>
+            <p className="text-sm text-muted-foreground">Ожидают</p>
+          </div>
+        </div>
+
+        {/* Entries list */}
+        <div className="space-y-4">
+          {entries.map((entry, index) => (
+            <div
+              key={entry.id}
+              className="glass rounded-2xl p-6 animate-slide-up"
+              style={{ animationDelay: `${index * 100}ms` }}
+            >
+              <div className="flex items-start justify-between gap-4 mb-4">
+                <div className="flex items-start gap-3">
+                  <div className="mt-1">
+                    {getStatusIcon(entry.status)}
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-foreground">{entry.hypothesis}</h3>
+                    <p className="text-sm text-muted-foreground mt-1">Проверка: {entry.checkDate}</p>
+                  </div>
+                </div>
+                <Badge variant={getStatusVariant(entry.status) as any}>
+                  {getStatusLabel(entry.status)}
+                </Badge>
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-4 mb-4">
+                <div className="p-3 rounded-lg bg-muted/30">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Причина</p>
+                  <p className="text-sm text-foreground">{entry.reason}</p>
+                </div>
+                <div className="p-3 rounded-lg bg-muted/30">
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Ожидание</p>
+                  <p className="text-sm text-foreground">{entry.expectedResult}</p>
+                </div>
+              </div>
+
+              {entry.actualResult && (
+                <div className={cn(
+                  "p-3 rounded-lg",
+                  entry.status === 'success' ? "bg-success/10 border border-success/20" : "bg-destructive/10 border border-destructive/20"
+                )}>
+                  <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Фактический результат</p>
+                  <p className={cn(
+                    "text-sm",
+                    entry.status === 'success' ? "text-success" : "text-destructive"
+                  )}>
+                    {entry.actualResult}
+                  </p>
+                </div>
+              )}
+
+              {entry.status === 'pending' && (
+                <div className="flex gap-3 mt-4">
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="flex-1 border-success/50 text-success hover:bg-success/10"
+                    onClick={() => updateStatus(entry.id, 'success')}
+                  >
+                    <CheckCircle className="w-4 h-4 mr-2" />
+                    Успешно
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="flex-1 border-destructive/50 text-destructive hover:bg-destructive/10"
+                    onClick={() => updateStatus(entry.id, 'failure')}
+                  >
+                    <XCircle className="w-4 h-4 mr-2" />
+                    Неудачно
+                  </Button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+
+        {/* AI Insights */}
+        <div className="glass rounded-2xl p-6 border-primary/30">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center">
+              <Lightbulb className="w-5 h-5 text-primary-foreground" />
+            </div>
+            <div>
+              <h3 className="font-semibold text-foreground">AI Инсайты</h3>
+              <p className="text-sm text-muted-foreground">На основе анализа гипотез</p>
+            </div>
+          </div>
+          <div className="p-4 rounded-lg bg-muted/30">
+            <p className="text-sm text-foreground">
+              💡 <strong>Паттерн обнаружен:</strong> Гипотезы связанные с креативами в ВКонтакте имеют 
+              успешность 67%, в то время как изменения ставок показывают успешность 82%. 
+              Рекомендуем сфокусироваться на оптимизации ставок.
+            </p>
+          </div>
         </div>
       </div>
-    </div>
+
+      <AddHypothesisModal 
+        open={addModalOpen} 
+        onOpenChange={setAddModalOpen}
+        onAdd={addEntry}
+      />
+    </>
   );
 };
 
