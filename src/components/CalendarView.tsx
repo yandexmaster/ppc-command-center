@@ -44,6 +44,7 @@ const CalendarView = () => {
   const [editingEvent, setEditingEvent] = useState<Event | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [eventToDelete, setEventToDelete] = useState<Event | null>(null);
+  const [typeFilter, setTypeFilter] = useState<string | null>(null);
 
   const addEvent = (event: Event) => {
     setEvents([...events, event].sort((a, b) => a.time.localeCompare(b.time)));
@@ -78,6 +79,14 @@ const CalendarView = () => {
     }
   };
 
+  const handleTypeFilter = (type: string) => {
+    setTypeFilter(prev => prev === type ? null : type);
+  };
+
+  const filteredEvents = typeFilter 
+    ? events.filter(e => e.type === typeFilter)
+    : events;
+
   const getEventColor = (type: string) => {
     switch (type) {
       case 'meeting': return 'bg-primary/20 border-primary/30 text-primary';
@@ -107,61 +116,81 @@ const CalendarView = () => {
         <div className="lg:col-span-2 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-xl font-bold text-foreground">Сегодня</h2>
+              <h2 className="text-xl font-bold text-foreground">
+                Сегодня
+                {typeFilter && (
+                  <span className="text-sm font-normal text-muted-foreground ml-2">
+                    (фильтр: {getTypeLabel(typeFilter)})
+                  </span>
+                )}
+              </h2>
               <p className="text-sm text-muted-foreground">Понедельник, 15 января</p>
             </div>
-            <Button onClick={() => setAddEventOpen(true)}>
-              <Calendar className="w-4 h-4 mr-2" />
-              Добавить событие
-            </Button>
+            <div className="flex gap-2">
+              {typeFilter && (
+                <Button variant="outline" size="sm" onClick={() => setTypeFilter(null)}>
+                  Сбросить фильтр
+                </Button>
+              )}
+              <Button onClick={() => setAddEventOpen(true)}>
+                <Calendar className="w-4 h-4 mr-2" />
+                Добавить событие
+              </Button>
+            </div>
           </div>
 
           <div className="space-y-3">
-            {events.map((event, index) => (
-              <div
-                key={event.id}
-                className={cn(
-                  "glass rounded-xl p-4 border-l-4 animate-slide-up",
-                  getEventColor(event.type)
-                )}
-                style={{ animationDelay: `${index * 100}ms` }}
-              >
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
-                      {event.type === 'task' && <CheckSquare className="w-4 h-4" />}
-                      <h3 className="font-semibold text-foreground">{event.title}</h3>
-                    </div>
-                    <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
-                      <div className="flex items-center gap-1">
-                        <Clock className="w-4 h-4" />
-                        {event.time} • {event.duration}
+            {filteredEvents.length === 0 ? (
+              <div className="glass rounded-xl p-8 text-center text-muted-foreground">
+                Нет событий для отображения
+              </div>
+            ) : (
+              filteredEvents.map((event, index) => (
+                <div
+                  key={event.id}
+                  className={cn(
+                    "glass rounded-xl p-4 border-l-4 animate-slide-up",
+                    getEventColor(event.type)
+                  )}
+                  style={{ animationDelay: `${index * 100}ms` }}
+                >
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2">
+                        {event.type === 'task' && <CheckSquare className="w-4 h-4" />}
+                        <h3 className="font-semibold text-foreground">{event.title}</h3>
                       </div>
-                      <span className="text-xs px-2 py-0.5 rounded bg-muted/50">{getTypeLabel(event.type)}</span>
-                    </div>
-                    {event.comment && (
-                      <div className="flex items-start gap-1 mt-2 text-sm text-muted-foreground">
-                        <MessageSquare className="w-4 h-4 mt-0.5 shrink-0" />
-                        <span>{event.comment}</span>
+                      <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
+                        <div className="flex items-center gap-1">
+                          <Clock className="w-4 h-4" />
+                          {event.time} • {event.duration}
+                        </div>
+                        <span className="text-xs px-2 py-0.5 rounded bg-muted/50">{getTypeLabel(event.type)}</span>
                       </div>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <Button variant="ghost" size="sm" onClick={() => handleEdit(event)}>
-                      <Pencil className="w-4 h-4" />
-                    </Button>
-                    <Button variant="ghost" size="sm" onClick={() => handleDeleteClick(event)}>
-                      <Trash2 className="w-4 h-4 text-destructive" />
-                    </Button>
-                    {event.type !== 'task' && (
-                      <Button variant="ghost" size="sm">
-                        <Video className="w-4 h-4" />
+                      {event.comment && (
+                        <div className="flex items-start gap-1 mt-2 text-sm text-muted-foreground">
+                          <MessageSquare className="w-4 h-4 mt-0.5 shrink-0" />
+                          <span>{event.comment}</span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <Button variant="ghost" size="sm" onClick={() => handleEdit(event)}>
+                        <Pencil className="w-4 h-4" />
                       </Button>
-                    )}
+                      <Button variant="ghost" size="sm" onClick={() => handleDeleteClick(event)}>
+                        <Trash2 className="w-4 h-4 text-destructive" />
+                      </Button>
+                      {event.type !== 'task' && (
+                        <Button variant="ghost" size="sm">
+                          <Video className="w-4 h-4" />
+                        </Button>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
 
@@ -189,22 +218,46 @@ const CalendarView = () => {
           <div className="glass rounded-2xl p-6">
             <h3 className="font-semibold text-foreground mb-4">На этой неделе</h3>
             <div className="grid grid-cols-2 gap-4">
-              <div className="text-center p-3 rounded-lg bg-muted/30">
+              <button
+                onClick={() => handleTypeFilter('meeting')}
+                className={cn(
+                  "text-center p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition-all cursor-pointer",
+                  typeFilter === 'meeting' && "ring-2 ring-primary"
+                )}
+              >
                 <p className="text-2xl font-bold text-primary">{events.filter(e => e.type === 'meeting').length + 4}</p>
                 <p className="text-xs text-muted-foreground">Встреч</p>
-              </div>
-              <div className="text-center p-3 rounded-lg bg-muted/30">
+              </button>
+              <button
+                onClick={() => handleTypeFilter('client')}
+                className={cn(
+                  "text-center p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition-all cursor-pointer",
+                  typeFilter === 'client' && "ring-2 ring-success"
+                )}
+              >
                 <p className="text-2xl font-bold text-success">{events.filter(e => e.type === 'client').length + 2}</p>
                 <p className="text-xs text-muted-foreground">С клиентами</p>
-              </div>
-              <div className="text-center p-3 rounded-lg bg-muted/30">
+              </button>
+              <button
+                onClick={() => handleTypeFilter('task')}
+                className={cn(
+                  "text-center p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition-all cursor-pointer",
+                  typeFilter === 'task' && "ring-2 ring-chart-3"
+                )}
+              >
                 <p className="text-2xl font-bold text-chart-3">{events.filter(e => e.type === 'task').length}</p>
                 <p className="text-xs text-muted-foreground">Задач</p>
-              </div>
-              <div className="text-center p-3 rounded-lg bg-muted/30">
+              </button>
+              <button
+                onClick={() => handleTypeFilter('training')}
+                className={cn(
+                  "text-center p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition-all cursor-pointer",
+                  typeFilter === 'training' && "ring-2 ring-chart-5"
+                )}
+              >
                 <p className="text-2xl font-bold text-chart-5">{events.filter(e => e.type === 'training').length}</p>
                 <p className="text-xs text-muted-foreground">Обучение</p>
-              </div>
+              </button>
             </div>
           </div>
         </div>
