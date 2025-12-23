@@ -7,8 +7,10 @@ import { cn } from '@/lib/utils';
 import { DiaryEntry } from '@/types';
 import AddHypothesisModal from './AddHypothesisModal';
 import { toast } from 'sonner';
+import { useAgencySettings } from '@/hooks/useAgencySettings';
 
 const DiaryView = () => {
+  const { aiAssistantsEnabled } = useAgencySettings();
   const [entries, setEntries] = useState<DiaryEntry[]>(mockDiaryEntries);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -77,19 +79,21 @@ const DiaryView = () => {
             <p className="text-sm text-muted-foreground">Тестируйте и фиксируйте результаты</p>
           </div>
           <div className="flex gap-3">
-            <Button variant="outline" onClick={handleAnalyze} disabled={isAnalyzing}>
-              {isAnalyzing ? (
-                <>
-                  <div className="w-4 h-4 border-2 border-primary/30 border-t-primary rounded-full animate-spin mr-2" />
-                  Анализ...
-                </>
-              ) : (
-                <>
-                  <Sparkles className="w-4 h-4 mr-2" />
-                  AI Анализ
-                </>
-              )}
-            </Button>
+            {aiAssistantsEnabled && (
+              <Button variant="outline" onClick={handleAnalyze} disabled={isAnalyzing}>
+                {isAnalyzing ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-primary/30 border-t-primary rounded-full animate-spin mr-2" />
+                    Анализ...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-4 h-4 mr-2" />
+                    AI Анализ
+                  </>
+                )}
+              </Button>
+            )}
             <Button onClick={() => setAddModalOpen(true)}>
               <Plus className="w-4 h-4 mr-2" />
               Новая гипотеза
@@ -193,24 +197,26 @@ const DiaryView = () => {
         </div>
 
         {/* AI Insights */}
-        <div className="glass rounded-2xl p-6 border-primary/30">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center">
-              <Lightbulb className="w-5 h-5 text-primary-foreground" />
+        {aiAssistantsEnabled && (
+          <div className="glass rounded-2xl p-6 border-primary/30">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center">
+                <Lightbulb className="w-5 h-5 text-primary-foreground" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-foreground">AI Инсайты</h3>
+                <p className="text-sm text-muted-foreground">На основе анализа гипотез</p>
+              </div>
             </div>
-            <div>
-              <h3 className="font-semibold text-foreground">AI Инсайты</h3>
-              <p className="text-sm text-muted-foreground">На основе анализа гипотез</p>
+            <div className="p-4 rounded-lg bg-muted/30">
+              <p className="text-sm text-foreground">
+                💡 <strong>Паттерн обнаружен:</strong> Гипотезы связанные с креативами в ВКонтакте имеют 
+                успешность 67%, в то время как изменения ставок показывают успешность 82%. 
+                Рекомендуем сфокусироваться на оптимизации ставок.
+              </p>
             </div>
           </div>
-          <div className="p-4 rounded-lg bg-muted/30">
-            <p className="text-sm text-foreground">
-              💡 <strong>Паттерн обнаружен:</strong> Гипотезы связанные с креативами в ВКонтакте имеют 
-              успешность 67%, в то время как изменения ставок показывают успешность 82%. 
-              Рекомендуем сфокусироваться на оптимизации ставок.
-            </p>
-          </div>
-        </div>
+        )}
       </div>
 
       <AddHypothesisModal 
