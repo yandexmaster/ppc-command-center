@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { toast } from 'sonner';
 
 interface AgencySettings {
   aiAssistantsEnabled: boolean;
@@ -12,6 +13,8 @@ export const useAgencySettings = () => {
     aiAssistantsEnabled: true,
   });
   const [loading, setLoading] = useState(true);
+  const previousAiEnabled = useRef<boolean | null>(null);
+  const isInitialLoad = useRef(true);
 
   const fetchSettings = async () => {
     if (!user) {
@@ -27,8 +30,26 @@ export const useAgencySettings = () => {
         .maybeSingle();
 
       if (data) {
+        const newValue = data.ai_assistants_enabled;
+        
+        // Show notification only after initial load and when value changes
+        if (!isInitialLoad.current && previousAiEnabled.current !== null && previousAiEnabled.current !== newValue) {
+          if (!newValue) {
+            toast.info('ИИ-ассистенты отключены', {
+              description: 'Администратор отключил ИИ-функции для агентства',
+            });
+          } else {
+            toast.success('ИИ-ассистенты включены', {
+              description: 'Администратор включил ИИ-функции для агентства',
+            });
+          }
+        }
+        
+        previousAiEnabled.current = newValue;
+        isInitialLoad.current = false;
+        
         setSettings({
-          aiAssistantsEnabled: data.ai_assistants_enabled,
+          aiAssistantsEnabled: newValue,
         });
       }
     } catch (error) {
@@ -53,8 +74,25 @@ export const useAgencySettings = () => {
         },
         (payload) => {
           const newData = payload.new as { ai_assistants_enabled: boolean };
+          const newValue = newData.ai_assistants_enabled;
+          
+          // Show notification when value changes via realtime
+          if (previousAiEnabled.current !== null && previousAiEnabled.current !== newValue) {
+            if (!newValue) {
+              toast.info('ИИ-ассистенты отключены', {
+                description: 'Администратор отключил ИИ-функции для агентства',
+              });
+            } else {
+              toast.success('ИИ-ассистенты включены', {
+                description: 'Администратор включил ИИ-функции для агентства',
+              });
+            }
+          }
+          
+          previousAiEnabled.current = newValue;
+          
           setSettings({
-            aiAssistantsEnabled: newData.ai_assistants_enabled,
+            aiAssistantsEnabled: newValue,
           });
         }
       )
