@@ -157,11 +157,17 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
     // Get text based on language and font availability
     const pdfTextLocal = getPdfText(reportLanguage, fontLoaded);
     
+    // Helper: jsPDF can choke on non-breaking spaces that appear in ru-RU number formatting.
+    // If the string contains NBSP (\u00A0 / \u202F), text may render as blank.
+    const sanitizePdfText = (text: string) => text.replace(/[\u00A0\u202F]/g, ' ');
+
     // Helper to format user-input text (names, etc.)
     const formatText = (text: string) => {
-      if (fontLoaded) return text;
-      return transliterateToLatin(text);
+      const t = fontLoaded ? text : transliterateToLatin(text);
+      return sanitizePdfText(t);
     };
+
+    const formatNumberPdf = (value: number) => sanitizePdfText(value.toLocaleString('ru-RU'));
     
     // Header with agency name
     doc.setFillColor(30, 41, 59);
@@ -240,10 +246,30 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
       startY: 115,
       head: [[pdfTextLocal.metric, pdfTextLocal.actual, pdfTextLocal.plan, pdfTextLocal.completion]],
       body: [
-        [pdfTextLocal.budget, `${project.metrics.budget.toLocaleString('ru-RU')} ${pdfTextLocal.currency}`, `${project.planMetrics.budget.toLocaleString('ru-RU')} ${pdfTextLocal.currency}`, `${((project.metrics.budget / project.planMetrics.budget) * 100).toFixed(1)}%`],
-        [pdfTextLocal.leads, project.metrics.leads.toString(), project.planMetrics.leads.toString(), `${((project.metrics.leads / project.planMetrics.leads) * 100).toFixed(1)}%`],
-        [pdfTextLocal.revenue, `${project.metrics.revenue.toLocaleString('ru-RU')} ${pdfTextLocal.currency}`, `${project.planMetrics.revenue.toLocaleString('ru-RU')} ${pdfTextLocal.currency}`, `${((project.metrics.revenue / project.planMetrics.revenue) * 100).toFixed(1)}%`],
-        [pdfTextLocal.cpl, `${project.metrics.cpl.toLocaleString('ru-RU')} ${pdfTextLocal.currency}`, `${project.planMetrics.cpl.toLocaleString('ru-RU')} ${pdfTextLocal.currency}`, '-'],
+        [
+          pdfTextLocal.budget,
+          `${formatNumberPdf(project.metrics.budget)} ${pdfTextLocal.currency}`,
+          `${formatNumberPdf(project.planMetrics.budget)} ${pdfTextLocal.currency}`,
+          `${((project.metrics.budget / project.planMetrics.budget) * 100).toFixed(1)}%`,
+        ],
+        [
+          pdfTextLocal.leads,
+          project.metrics.leads.toString(),
+          project.planMetrics.leads.toString(),
+          `${((project.metrics.leads / project.planMetrics.leads) * 100).toFixed(1)}%`,
+        ],
+        [
+          pdfTextLocal.revenue,
+          `${formatNumberPdf(project.metrics.revenue)} ${pdfTextLocal.currency}`,
+          `${formatNumberPdf(project.planMetrics.revenue)} ${pdfTextLocal.currency}`,
+          `${((project.metrics.revenue / project.planMetrics.revenue) * 100).toFixed(1)}%`,
+        ],
+        [
+          pdfTextLocal.cpl,
+          `${formatNumberPdf(project.metrics.cpl)} ${pdfTextLocal.currency}`,
+          `${formatNumberPdf(project.planMetrics.cpl)} ${pdfTextLocal.currency}`,
+          '-',
+        ],
         [pdfTextLocal.romi, `${project.metrics.romi}%`, `${project.planMetrics.romi}%`, '-'],
       ],
       theme: 'striped',
@@ -268,23 +294,23 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
     doc.setFillColor(59, 130, 246);
     const budgetWidth = (project.metrics.budget / maxValue) * barMaxWidth;
     doc.rect(60, currentY, budgetWidth, 8, 'F');
-    doc.text(`${project.metrics.budget.toLocaleString('ru-RU')} ${pdfTextLocal.currency}`, 65 + budgetWidth, currentY + 6);
+    doc.text(`${formatNumberPdf(project.metrics.budget)} ${pdfTextLocal.currency}`, 65 + budgetWidth, currentY + 6);
     currentY += 12;
-    
+
     // Plan budget bar
     doc.text(pdfTextLocal.budgetPlan, 14, currentY + 5);
     doc.setFillColor(148, 163, 184);
     const planBudgetWidth = (project.planMetrics.budget / maxValue) * barMaxWidth;
     doc.rect(60, currentY, planBudgetWidth, 8, 'F');
-    doc.text(`${project.planMetrics.budget.toLocaleString('ru-RU')} ${pdfTextLocal.currency}`, 65 + planBudgetWidth, currentY + 6);
+    doc.text(`${formatNumberPdf(project.planMetrics.budget)} ${pdfTextLocal.currency}`, 65 + planBudgetWidth, currentY + 6);
     currentY += 12;
-    
+
     // Revenue bar
     doc.text(pdfTextLocal.revenueActual, 14, currentY + 5);
     doc.setFillColor(34, 197, 94);
     const revenueWidth = (project.metrics.revenue / maxValue) * barMaxWidth;
     doc.rect(60, currentY, Math.min(revenueWidth, barMaxWidth), 8, 'F');
-    doc.text(`${project.metrics.revenue.toLocaleString('ru-RU')} ${pdfTextLocal.currency}`, 65 + Math.min(revenueWidth, barMaxWidth), currentY + 6);
+    doc.text(`${formatNumberPdf(project.metrics.revenue)} ${pdfTextLocal.currency}`, 65 + Math.min(revenueWidth, barMaxWidth), currentY + 6);
     currentY += 20;
     
     // Execution progress
@@ -326,11 +352,11 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
       head: [[pdfTextLocal.date, pdfTextLocal.spend, pdfTextLocal.impressions, pdfTextLocal.clicks, pdfTextLocal.leads, pdfTextLocal.revenue]],
       body: dailyData.map(day => [
         day.date,
-        `${day.spend.toLocaleString('ru-RU')} ${pdfTextLocal.currency}`,
-        day.impressions.toLocaleString('ru-RU'),
-        day.clicks.toLocaleString('ru-RU'),
+        `${formatNumberPdf(day.spend)} ${pdfTextLocal.currency}`,
+        formatNumberPdf(day.impressions),
+        formatNumberPdf(day.clicks),
         day.leads.toString(),
-        `${day.revenue.toLocaleString('ru-RU')} ${pdfTextLocal.currency}`,
+        `${formatNumberPdf(day.revenue)} ${pdfTextLocal.currency}`,
       ]),
       theme: 'striped',
       headStyles: { fillColor: [30, 41, 59], textColor: 255, font: fontLoaded ? 'Roboto' : 'helvetica' },
