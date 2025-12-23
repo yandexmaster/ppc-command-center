@@ -108,6 +108,41 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
     setIsEditingKPI(false);
     toast.success('KPI успешно обновлены');
   };
+
+  const handleDownloadReport = () => {
+    const reportData = [
+      ['Отчёт по проекту', project.name],
+      ['Клиент', project.clientName],
+      ['PM', project.specialistName],
+      ['Источник трафика', getTrafficSourceLabel(project.trafficSource)],
+      ['Статус', getStatusLabel(project.status)],
+      [''],
+      ['Показатель', 'Факт', 'План'],
+      ['Бюджет', project.metrics.budget, project.planMetrics.budget],
+      ['Лиды', project.metrics.leads, project.planMetrics.leads],
+      ['Выручка', project.metrics.revenue, project.planMetrics.revenue],
+      ['CPL', project.metrics.cpl, project.planMetrics.cpl],
+      ['ROMI', `${project.metrics.romi}%`, `${project.planMetrics.romi}%`],
+      ['Чекины', project.metrics.checkins, project.planMetrics.checkins],
+      ['Показы', project.metrics.impressions, project.planMetrics.impressions],
+      ['Клики', project.metrics.clicks, project.planMetrics.clicks],
+      ['CPC', project.metrics.cpc, project.planMetrics.cpc],
+    ];
+
+    const csvContent = reportData.map(row => row.join(';')).join('\n');
+    const BOM = '\uFEFF';
+    const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `report_${project.name.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    toast.success('Отчёт скачан');
+  };
+
   const getStatusVariant = (status: string) => {
     switch (status) {
       case 'ok': return 'ok';
@@ -449,7 +484,7 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
               <Edit2 className="w-4 h-4 mr-2" />
               Редактировать KPI
             </Button>
-            <Button variant="outline" size="sm">
+            <Button variant="outline" size="sm" onClick={handleDownloadReport}>
               <Download className="w-4 h-4 mr-2" />
               Скачать отчет
             </Button>
