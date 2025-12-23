@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 
 interface AgencySettings {
@@ -8,7 +7,6 @@ interface AgencySettings {
 }
 
 export const useAgencySettings = () => {
-  const { user } = useAuth();
   const [settings, setSettings] = useState<AgencySettings>({
     aiAssistantsEnabled: true,
   });
@@ -17,13 +15,15 @@ export const useAgencySettings = () => {
   const isInitialLoad = useRef(true);
 
   const fetchSettings = async () => {
-    if (!user) {
-      setLoading(false);
-      return;
-    }
-
     try {
-      const { data, error } = await supabase
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        setLoading(false);
+        return;
+      }
+
+      const { data } = await supabase
         .from('agency_settings')
         .select('ai_assistants_enabled')
         .limit(1)
@@ -101,10 +101,10 @@ export const useAgencySettings = () => {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user]);
+  }, []);
 
   return {
-    ...settings,
+    aiAssistantsEnabled: settings.aiAssistantsEnabled,
     loading,
     refetch: fetchSettings,
   };
