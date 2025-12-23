@@ -1,9 +1,10 @@
-import { X, Download, Edit2, Archive, Trash2, Flame, Clock } from 'lucide-react';
+import { useState } from 'react';
+import { X, Download, Edit2, Archive, Trash2, Flame, Clock, ChevronRight, CheckCircle2, XCircle, Clock4 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { Project } from '@/types';
-import { formatCurrency, formatNumber, getTrafficSourceLabel, getStatusLabel } from '@/data/mockData';
+import { Project, DiaryEntry } from '@/types';
+import { formatCurrency, formatNumber, getTrafficSourceLabel, getStatusLabel, mockDiaryEntries } from '@/data/mockData';
 import { cn } from '@/lib/utils';
 import { 
   BarChart, 
@@ -17,6 +18,12 @@ import {
   Line, 
   Legend 
 } from 'recharts';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 
 interface ProjectDetailModalProps {
   project: Project;
@@ -42,14 +49,33 @@ const dynamicsData = [
   { date: '23.12', cpl: 580, romi: -27.0, spend: 3600 },
 ];
 
-// Mock change history
-const changeHistory = [
-  { date: '21.12, 22:26', user: 'Администратор', parameter: 'Плановый бюджет', from: '160000', to: '180000' },
-  { date: '19.12, 14:15', user: 'Мария (PM)', parameter: 'CPL план', from: '1200', to: '1400' },
-  { date: '15.12, 10:30', user: 'Администратор', parameter: 'Статус', from: 'Контроль', to: 'Scale' },
-];
+const getStatusIcon = (status: DiaryEntry['status']) => {
+  switch (status) {
+    case 'success':
+      return <CheckCircle2 className="w-4 h-4 text-success" />;
+    case 'failure':
+      return <XCircle className="w-4 h-4 text-destructive" />;
+    default:
+      return <Clock4 className="w-4 h-4 text-warning" />;
+  }
+};
+
+const getStatusText = (status: DiaryEntry['status']) => {
+  switch (status) {
+    case 'success':
+      return 'Успешно';
+    case 'failure':
+      return 'Неуспешно';
+    default:
+      return 'Ожидание';
+  }
+};
 
 const ProjectDetailModal = ({ project, onClose }: ProjectDetailModalProps) => {
+  const [selectedEntry, setSelectedEntry] = useState<DiaryEntry | null>(null);
+  
+  // Get diary entries for this project
+  const projectDiaryEntries = mockDiaryEntries.filter(entry => entry.projectId === project.id);
   const getStatusVariant = (status: string) => {
     switch (status) {
       case 'ok': return 'ok';
@@ -352,36 +378,37 @@ const ProjectDetailModal = ({ project, onClose }: ProjectDetailModalProps) => {
             </div>
           </div>
 
-          {/* Change history table */}
+          {/* Diary entries (История изменений) */}
           <div className="bg-muted/30 rounded-xl p-4">
             <div className="flex items-center gap-2 mb-4">
               <Clock className="w-4 h-4 text-muted-foreground" />
-              <h4 className="text-sm font-medium text-foreground">История изменений</h4>
+              <h4 className="text-sm font-medium text-foreground">Дневник гипотез</h4>
+              <span className="text-xs text-muted-foreground">({projectDiaryEntries.length})</span>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border">
-                    <th className="text-left py-2 px-3 text-muted-foreground font-medium">Дата</th>
-                    <th className="text-left py-2 px-3 text-muted-foreground font-medium">Пользователь</th>
-                    <th className="text-left py-2 px-3 text-muted-foreground font-medium">Параметр</th>
-                    <th className="text-right py-2 px-3 text-muted-foreground font-medium">Было</th>
-                    <th className="text-right py-2 px-3 text-muted-foreground font-medium">Стало</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {changeHistory.map((change, index) => (
-                    <tr key={index} className="border-b border-border/50 last:border-0">
-                      <td className="py-2 px-3 text-foreground">{change.date}</td>
-                      <td className="py-2 px-3 text-foreground">{change.user}</td>
-                      <td className="py-2 px-3 text-foreground">{change.parameter}</td>
-                      <td className="py-2 px-3 text-right text-muted-foreground">{change.from}</td>
-                      <td className="py-2 px-3 text-right text-foreground">{change.to}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            {projectDiaryEntries.length > 0 ? (
+              <div className="space-y-2">
+                {projectDiaryEntries.map((entry) => (
+                  <button
+                    key={entry.id}
+                    onClick={() => setSelectedEntry(entry)}
+                    className="w-full flex items-center justify-between p-3 bg-background/50 rounded-lg border border-border/50 hover:bg-background/80 hover:border-border transition-colors text-left group"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      {getStatusIcon(entry.status)}
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-foreground truncate">{entry.hypothesis}</p>
+                        <p className="text-xs text-muted-foreground">
+                          Проверка: {new Date(entry.checkDate).toLocaleDateString('ru-RU')} • {getStatusText(entry.status)}
+                        </p>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-foreground transition-colors shrink-0" />
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground text-center py-4">Нет записей в дневнике</p>
+            )}
           </div>
 
           {/* Quick actions */}
@@ -397,6 +424,61 @@ const ProjectDetailModal = ({ project, onClose }: ProjectDetailModalProps) => {
           </div>
         </div>
       </div>
+
+      {/* Detail Modal for Diary Entry */}
+      <Dialog open={!!selectedEntry} onOpenChange={() => setSelectedEntry(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              {selectedEntry && getStatusIcon(selectedEntry.status)}
+              Детали гипотезы
+            </DialogTitle>
+          </DialogHeader>
+          {selectedEntry && (
+            <div className="space-y-4">
+              <div className="bg-muted/30 rounded-lg p-4">
+                <h5 className="text-xs text-muted-foreground mb-1">Гипотеза</h5>
+                <p className="text-sm text-foreground">{selectedEntry.hypothesis}</p>
+              </div>
+              <div className="bg-muted/30 rounded-lg p-4">
+                <h5 className="text-xs text-muted-foreground mb-1">Причина изменений</h5>
+                <p className="text-sm text-foreground">{selectedEntry.reason}</p>
+              </div>
+              <div className="bg-muted/30 rounded-lg p-4">
+                <h5 className="text-xs text-muted-foreground mb-1">Ожидаемый результат</h5>
+                <p className="text-sm text-foreground">{selectedEntry.expectedResult}</p>
+              </div>
+              {selectedEntry.actualResult && (
+                <div className={cn(
+                  "rounded-lg p-4",
+                  selectedEntry.status === 'success' ? "bg-success/10" : "bg-destructive/10"
+                )}>
+                  <h5 className="text-xs text-muted-foreground mb-1">Фактический результат</h5>
+                  <p className="text-sm text-foreground">{selectedEntry.actualResult}</p>
+                </div>
+              )}
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div>
+                  <span className="text-muted-foreground">Дата создания:</span>
+                  <p className="text-foreground">{new Date(selectedEntry.createdAt).toLocaleDateString('ru-RU')}</p>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Дата проверки:</span>
+                  <p className="text-foreground">{new Date(selectedEntry.checkDate).toLocaleDateString('ru-RU')}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 pt-2">
+                <Badge variant={
+                  selectedEntry.status === 'success' ? 'ok' : 
+                  selectedEntry.status === 'failure' ? 'urgent' : 'control'
+                }>
+                  {getStatusText(selectedEntry.status)}
+                </Badge>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
