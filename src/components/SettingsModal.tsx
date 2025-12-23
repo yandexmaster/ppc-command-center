@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -12,6 +12,9 @@ import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import { currentUser } from '@/data/mockData';
 import { toast } from 'sonner';
+import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
+import { Bot } from 'lucide-react';
 
 interface SettingsModalProps {
   open: boolean;
@@ -19,10 +22,52 @@ interface SettingsModalProps {
 }
 
 const SettingsModal = ({ open, onOpenChange }: SettingsModalProps) => {
+  const { isAdmin } = useAuth();
   const [name, setName] = useState(currentUser.name);
   const [email, setEmail] = useState(currentUser.email);
   const [notifications, setNotifications] = useState(true);
   const [darkMode, setDarkMode] = useState(false);
+  const [aiAssistantsEnabled, setAiAssistantsEnabled] = useState(true);
+  const [loadingAiSetting, setLoadingAiSetting] = useState(false);
+
+  // Fetch agency settings on open
+  useEffect(() => {
+    if (open && isAdmin()) {
+      fetchAgencySettings();
+    }
+  }, [open]);
+
+  const fetchAgencySettings = async () => {
+    const { data, error } = await supabase
+      .from('agency_settings')
+      .select('ai_assistants_enabled')
+      .limit(1)
+      .maybeSingle();
+    
+    if (data) {
+      setAiAssistantsEnabled(data.ai_assistants_enabled);
+    }
+  };
+
+  const handleAiToggle = async (enabled: boolean) => {
+    setLoadingAiSetting(true);
+    try {
+      const { error } = await supabase
+        .from('agency_settings')
+        .update({ ai_assistants_enabled: enabled })
+        .neq('id', '00000000-0000-0000-0000-000000000000'); // Update all rows
+      
+      if (error) throw error;
+      
+      setAiAssistantsEnabled(enabled);
+      toast.success(enabled ? 'ИИ-ассистенты включены' : 'ИИ-ассистенты отключены');
+    } catch (error) {
+      console.error('Error updating AI settings:', error);
+      toast.error('Ошибка при сохранении настройки');
+    } finally {
+      setLoadingAiSetting(false);
+    }
+  };
 
   const handleSave = () => {
     toast.success('Настройки сохранены');
@@ -95,6 +140,31 @@ const SettingsModal = ({ open, onOpenChange }: SettingsModalProps) => {
               </div>
             </div>
           </div>
+          {/* AI Assistants Section - Admin Only */}
+          {isAdmin() && (
+            <>
+              <Separator />
+              <div className="space-y-4">
+                <h3 className="text-sm font-medium text-foreground flex items-center gap-2">
+                  <Bot className="h-4 w-4" />
+                  ИИ-ассистенты
+                </h3>
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label>Включить ИИ-ассистентов</Label>
+                    <p className="text-xs text-muted-foreground">
+                      Включить или отключить ИИ-ассистентов для всего агентства
+                    </p>
+                  </div>
+                  <Switch
+                    checked={aiAssistantsEnabled}
+                    onCheckedChange={handleAiToggle}
+                    disabled={loadingAiSetting}
+                  />
+                </div>
+              </div>
+            </>
+          )}
         </div>
 
         <div className="flex justify-end gap-3">

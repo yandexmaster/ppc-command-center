@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      agency_settings: {
+        Row: {
+          ai_assistants_enabled: boolean
+          created_at: string
+          id: string
+          updated_at: string
+        }
+        Insert: {
+          ai_assistants_enabled?: boolean
+          created_at?: string
+          id?: string
+          updated_at?: string
+        }
+        Update: {
+          ai_assistants_enabled?: boolean
+          created_at?: string
+          id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
