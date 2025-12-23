@@ -2,15 +2,19 @@ import { useState, useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 
+export type ReportLanguage = 'ru' | 'en';
+
 interface AgencySettings {
   aiAssistantsEnabled: boolean;
   agencyName: string;
+  reportLanguage: ReportLanguage;
 }
 
 export const useAgencySettings = () => {
   const [settings, setSettings] = useState<AgencySettings>({
     aiAssistantsEnabled: true,
     agencyName: 'Рекламное агентство',
+    reportLanguage: 'en',
   });
   const [loading, setLoading] = useState(true);
   const previousAiEnabled = useRef<boolean | null>(null);
@@ -27,7 +31,7 @@ export const useAgencySettings = () => {
 
       const { data } = await supabase
         .from('agency_settings')
-        .select('ai_assistants_enabled, agency_name')
+        .select('ai_assistants_enabled, agency_name, report_language')
         .limit(1)
         .maybeSingle();
 
@@ -53,6 +57,7 @@ export const useAgencySettings = () => {
         setSettings({
           aiAssistantsEnabled: newValue,
           agencyName: data.agency_name || 'Рекламное агентство',
+          reportLanguage: (data.report_language as ReportLanguage) || 'en',
         });
       }
     } catch (error) {
@@ -76,7 +81,7 @@ export const useAgencySettings = () => {
           table: 'agency_settings',
         },
         (payload) => {
-          const newData = payload.new as { ai_assistants_enabled: boolean; agency_name: string };
+          const newData = payload.new as { ai_assistants_enabled: boolean; agency_name: string; report_language: string };
           const newValue = newData.ai_assistants_enabled;
           
           // Show notification when value changes via realtime
@@ -97,6 +102,7 @@ export const useAgencySettings = () => {
           setSettings({
             aiAssistantsEnabled: newValue,
             agencyName: newData.agency_name || 'Рекламное агентство',
+            reportLanguage: (newData.report_language as ReportLanguage) || 'en',
           });
         }
       )
@@ -110,6 +116,7 @@ export const useAgencySettings = () => {
   return {
     aiAssistantsEnabled: settings.aiAssistantsEnabled,
     agencyName: settings.agencyName,
+    reportLanguage: settings.reportLanguage,
     loading,
     refetch: fetchSettings,
   };

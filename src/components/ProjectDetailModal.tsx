@@ -16,7 +16,7 @@ import { DateRange } from 'react-day-picker';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { useAgencySettings } from '@/hooks/useAgencySettings';
-import { pdfText, transliterateToLatin } from '@/lib/roboto-font';
+import { getPdfText, transliterateToLatin } from '@/lib/roboto-font';
 import { 
   BarChart, 
   Bar, 
@@ -70,7 +70,8 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
   const [selectedEntry, setSelectedEntry] = useState<DiaryEntry | null>(null);
   const [isEditingKPI, setIsEditingKPI] = useState(false);
   const [editedPlanMetrics, setEditedPlanMetrics] = useState<ProjectMetrics>(project.planMetrics);
-  const { agencyName } = useAgencySettings();
+  const { agencyName, reportLanguage } = useAgencySettings();
+  const pdfText = getPdfText(reportLanguage);
   
   // Date range - default to current month
   const [dateRange, setDateRange] = useState<DateRange | undefined>({

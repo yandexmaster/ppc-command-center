@@ -20,6 +20,7 @@ export type Database = {
           ai_assistants_enabled: boolean
           created_at: string
           id: string
+          report_language: string
           updated_at: string
         }
         Insert: {
@@ -27,6 +28,7 @@ export type Database = {
           ai_assistants_enabled?: boolean
           created_at?: string
           id?: string
+          report_language?: string
           updated_at?: string
         }
         Update: {
@@ -34,6 +36,7 @@ export type Database = {
           ai_assistants_enabled?: boolean
           created_at?: string
           id?: string
+          report_language?: string
           updated_at?: string
         }
         Relationships: []
