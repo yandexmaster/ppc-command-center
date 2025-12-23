@@ -10,11 +10,19 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { currentUser } from '@/data/mockData';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
-import { Bot, Building2 } from 'lucide-react';
+import { Bot, Building2, FileText } from 'lucide-react';
+import { ReportLanguage } from '@/hooks/useAgencySettings';
 
 interface SettingsModalProps {
   open: boolean;
@@ -29,8 +37,10 @@ const SettingsModal = ({ open, onOpenChange }: SettingsModalProps) => {
   const [darkMode, setDarkMode] = useState(false);
   const [aiAssistantsEnabled, setAiAssistantsEnabled] = useState(true);
   const [agencyName, setAgencyName] = useState('Рекламное агентство');
+  const [reportLanguage, setReportLanguage] = useState<ReportLanguage>('en');
   const [loadingAiSetting, setLoadingAiSetting] = useState(false);
   const [savingAgencyName, setSavingAgencyName] = useState(false);
+  const [savingLanguage, setSavingLanguage] = useState(false);
 
   // Fetch agency settings on open
   useEffect(() => {
@@ -42,13 +52,14 @@ const SettingsModal = ({ open, onOpenChange }: SettingsModalProps) => {
   const fetchAgencySettings = async () => {
     const { data, error } = await supabase
       .from('agency_settings')
-      .select('ai_assistants_enabled, agency_name')
+      .select('ai_assistants_enabled, agency_name, report_language')
       .limit(1)
       .maybeSingle();
     
     if (data) {
       setAiAssistantsEnabled(data.ai_assistants_enabled);
       setAgencyName(data.agency_name || 'Рекламное агентство');
+      setReportLanguage((data.report_language as ReportLanguage) || 'en');
     }
   };
 
@@ -88,6 +99,26 @@ const SettingsModal = ({ open, onOpenChange }: SettingsModalProps) => {
       toast.error('Ошибка при сохранении названия');
     } finally {
       setSavingAgencyName(false);
+    }
+  };
+
+  const handleLanguageChange = async (lang: ReportLanguage) => {
+    setSavingLanguage(true);
+    try {
+      const { error } = await supabase
+        .from('agency_settings')
+        .update({ report_language: lang })
+        .neq('id', '00000000-0000-0000-0000-000000000000');
+      
+      if (error) throw error;
+      
+      setReportLanguage(lang);
+      toast.success(lang === 'ru' ? 'Язык отчёта: Русский' : 'Report language: English');
+    } catch (error) {
+      console.error('Error updating report language:', error);
+      toast.error('Ошибка при сохранении языка');
+    } finally {
+      setSavingLanguage(false);
     }
   };
 
@@ -194,6 +225,33 @@ const SettingsModal = ({ open, onOpenChange }: SettingsModalProps) => {
                       Отображается в отчётах и документах
                     </p>
                   </div>
+                </div>
+              </div>
+
+              <Separator />
+              <div className="space-y-4">
+                <h3 className="text-sm font-medium text-foreground flex items-center gap-2">
+                  <FileText className="h-4 w-4" />
+                  Отчёты
+                </h3>
+                <div className="space-y-2">
+                  <Label>Язык PDF отчётов</Label>
+                  <Select
+                    value={reportLanguage}
+                    onValueChange={(value) => handleLanguageChange(value as ReportLanguage)}
+                    disabled={savingLanguage}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Выберите язык" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ru">Русский</SelectItem>
+                      <SelectItem value="en">English</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    Язык текста в PDF отчётах по проектам
+                  </p>
                 </div>
               </div>
 
