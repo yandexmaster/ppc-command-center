@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
 import LoginScreen from '@/components/LoginScreen';
 import Header from '@/components/Header';
 import Navigation, { TabType } from '@/components/Navigation';
@@ -10,19 +11,19 @@ import ChecklistsView from '@/components/ChecklistsView';
 import TelegramView from '@/components/TelegramView';
 
 const Index = () => {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const { user, loading, signOut } = useAuth();
   const [activeTab, setActiveTab] = useState<TabType>('dashboard');
 
-  const handleLogin = () => {
-    setIsAuthenticated(true);
-  };
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
 
-  const handleLogout = () => {
-    setIsAuthenticated(false);
-  };
-
-  if (!isAuthenticated) {
-    return <LoginScreen onLogin={handleLogin} />;
+  if (!user) {
+    return <LoginScreen />;
   }
 
   const renderContent = () => {
@@ -46,7 +47,7 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <Header onLogout={handleLogout} />
+      <Header onLogout={signOut} />
       <Navigation activeTab={activeTab} onTabChange={setActiveTab} />
       <main className="container mx-auto px-4 py-6">
         {renderContent()}
