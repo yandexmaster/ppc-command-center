@@ -1,13 +1,20 @@
 import { useState } from 'react';
-import { X, Download, Edit2, Archive, Trash2, Flame, Clock, ChevronRight, CheckCircle2, XCircle, Clock4, Save } from 'lucide-react';
+import { X, Download, Edit2, Archive, Trash2, Flame, Clock, ChevronRight, CheckCircle2, XCircle, Clock4, Save, CalendarIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Project, DiaryEntry, ProjectMetrics } from '@/types';
-import { formatCurrency, formatNumber, getTrafficSourceLabel, getStatusLabel, mockDiaryEntries } from '@/data/mockData';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Project, DiaryEntry, ProjectMetrics, DailyReport } from '@/types';
+import { formatCurrency, formatNumber, getTrafficSourceLabel, getStatusLabel, mockDiaryEntries, mockDailyReports } from '@/data/mockData';
 import { cn } from '@/lib/utils';
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, isWithinInterval } from 'date-fns';
+import { ru } from 'date-fns/locale';
+import { DateRange } from 'react-day-picker';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 import { 
   BarChart, 
   Bar, 
@@ -34,25 +41,6 @@ interface ProjectDetailModalProps {
   onClose: () => void;
   onUpdateProject?: (updatedProject: Project) => void;
 }
-
-// Mock chart data for dynamics
-const dynamicsData = [
-  { date: '25.11', cpl: 1847, romi: 4.1, spend: 7612 },
-  { date: '27.11', cpl: 1920, romi: 2.5, spend: 8100 },
-  { date: '29.11', cpl: 1780, romi: 1.2, spend: 7800 },
-  { date: '01.12', cpl: 1650, romi: -2.1, spend: 7200 },
-  { date: '03.12', cpl: 1580, romi: -4.5, spend: 6900 },
-  { date: '05.12', cpl: 1420, romi: -6.8, spend: 6500 },
-  { date: '07.12', cpl: 1350, romi: -8.2, spend: 6100 },
-  { date: '09.12', cpl: 1280, romi: -10.5, spend: 5800 },
-  { date: '11.12', cpl: 1150, romi: -12.3, spend: 5400 },
-  { date: '13.12', cpl: 1050, romi: -15.1, spend: 5100 },
-  { date: '15.12', cpl: 980, romi: -17.8, spend: 4800 },
-  { date: '17.12', cpl: 850, romi: -19.5, spend: 4500 },
-  { date: '19.12', cpl: 720, romi: -22.1, spend: 4200 },
-  { date: '21.12', cpl: 650, romi: -24.5, spend: 3900 },
-  { date: '23.12', cpl: 580, romi: -27.0, spend: 3600 },
-];
 
 const getStatusIcon = (status: DiaryEntry['status']) => {
   switch (status) {
@@ -81,8 +69,43 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
   const [isEditingKPI, setIsEditingKPI] = useState(false);
   const [editedPlanMetrics, setEditedPlanMetrics] = useState<ProjectMetrics>(project.planMetrics);
   
+  // Date range - default to current month
+  const [dateRange, setDateRange] = useState<DateRange | undefined>({
+    from: startOfMonth(new Date()),
+    to: endOfMonth(new Date()),
+  });
+  
   // Get diary entries for this project
   const projectDiaryEntries = mockDiaryEntries.filter(entry => entry.projectId === project.id);
+  
+  // Get daily reports for this project within date range
+  const projectDailyReports = mockDailyReports.filter(report => {
+    if (report.projectId !== project.id) return false;
+    if (!dateRange?.from || !dateRange?.to) return true;
+    const reportDate = new Date(report.date);
+    return isWithinInterval(reportDate, { start: dateRange.from, end: dateRange.to });
+  });
+
+  // Generate daily data for chart based on date range
+  const generateDailyData = () => {
+    if (!dateRange?.from || !dateRange?.to) return [];
+    const days = eachDayOfInterval({ start: dateRange.from, end: dateRange.to });
+    return days.map(day => {
+      const report = projectDailyReports.find(r => 
+        format(new Date(r.date), 'yyyy-MM-dd') === format(day, 'yyyy-MM-dd')
+      );
+      return {
+        date: format(day, 'dd.MM', { locale: ru }),
+        spend: report?.spend || Math.round(Math.random() * 10000 + 5000),
+        leads: report?.leads || Math.round(Math.random() * 10 + 2),
+        revenue: report?.revenue || Math.round(Math.random() * 100000 + 50000),
+        impressions: report?.impressions || Math.round(Math.random() * 15000 + 5000),
+        clicks: report?.clicks || Math.round(Math.random() * 500 + 100),
+      };
+    });
+  };
+
+  const dailyData = generateDailyData();
 
   const handleSaveKPI = () => {
     // Calculate derived metrics
@@ -110,37 +133,97 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
   };
 
   const handleDownloadReport = () => {
-    const reportData = [
-      ['Отчёт по проекту', project.name],
-      ['Клиент', project.clientName],
-      ['PM', project.specialistName],
-      ['Источник трафика', getTrafficSourceLabel(project.trafficSource)],
-      ['Статус', getStatusLabel(project.status)],
-      [''],
-      ['Показатель', 'Факт', 'План'],
-      ['Бюджет', project.metrics.budget, project.planMetrics.budget],
-      ['Лиды', project.metrics.leads, project.planMetrics.leads],
-      ['Выручка', project.metrics.revenue, project.planMetrics.revenue],
-      ['CPL', project.metrics.cpl, project.planMetrics.cpl],
-      ['ROMI', `${project.metrics.romi}%`, `${project.planMetrics.romi}%`],
-      ['Чекины', project.metrics.checkins, project.planMetrics.checkins],
-      ['Показы', project.metrics.impressions, project.planMetrics.impressions],
-      ['Клики', project.metrics.clicks, project.planMetrics.clicks],
-      ['CPC', project.metrics.cpc, project.planMetrics.cpc],
-    ];
-
-    const csvContent = reportData.map(row => row.join(';')).join('\n');
-    const BOM = '\uFEFF';
-    const blob = new Blob([BOM + csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `report_${project.name.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-    toast.success('Отчёт скачан');
+    const doc = new jsPDF();
+    const pageWidth = doc.internal.pageSize.getWidth();
+    
+    // Header
+    doc.setFillColor(30, 41, 59);
+    doc.rect(0, 0, pageWidth, 40, 'F');
+    
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(20);
+    doc.text('ОТЧЁТ ПО ПРОЕКТУ', 14, 20);
+    doc.setFontSize(14);
+    doc.text(project.name, 14, 32);
+    
+    // Date range
+    doc.setTextColor(100, 116, 139);
+    doc.setFontSize(10);
+    const dateRangeText = dateRange?.from && dateRange?.to
+      ? `${format(dateRange.from, 'dd.MM.yyyy', { locale: ru })} - ${format(dateRange.to, 'dd.MM.yyyy', { locale: ru })}`
+      : 'Все даты';
+    doc.text(dateRangeText, pageWidth - 14, 32, { align: 'right' });
+    
+    // Project info section
+    doc.setTextColor(30, 41, 59);
+    doc.setFontSize(12);
+    doc.text('ИНФОРМАЦИЯ О ПРОЕКТЕ', 14, 55);
+    
+    doc.setFontSize(10);
+    doc.setTextColor(71, 85, 105);
+    doc.text(`Клиент: ${project.clientName}`, 14, 65);
+    doc.text(`PM: ${project.specialistName}`, 14, 72);
+    doc.text(`Источник: ${getTrafficSourceLabel(project.trafficSource)}`, 14, 79);
+    doc.text(`Статус: ${getStatusLabel(project.status)}`, 14, 86);
+    
+    // KPI Summary
+    doc.setTextColor(30, 41, 59);
+    doc.setFontSize(12);
+    doc.text('СВОДКА KPI', 14, 100);
+    
+    autoTable(doc, {
+      startY: 105,
+      head: [['Показатель', 'Факт', 'План', 'Выполнение']],
+      body: [
+        ['Бюджет', `${project.metrics.budget.toLocaleString('ru-RU')} ₽`, `${project.planMetrics.budget.toLocaleString('ru-RU')} ₽`, `${((project.metrics.budget / project.planMetrics.budget) * 100).toFixed(1)}%`],
+        ['Лиды', project.metrics.leads.toString(), project.planMetrics.leads.toString(), `${((project.metrics.leads / project.planMetrics.leads) * 100).toFixed(1)}%`],
+        ['Выручка', `${project.metrics.revenue.toLocaleString('ru-RU')} ₽`, `${project.planMetrics.revenue.toLocaleString('ru-RU')} ₽`, `${((project.metrics.revenue / project.planMetrics.revenue) * 100).toFixed(1)}%`],
+        ['CPL', `${project.metrics.cpl.toLocaleString('ru-RU')} ₽`, `${project.planMetrics.cpl.toLocaleString('ru-RU')} ₽`, '-'],
+        ['ROMI', `${project.metrics.romi}%`, `${project.planMetrics.romi}%`, '-'],
+      ],
+      theme: 'striped',
+      headStyles: { fillColor: [30, 41, 59], textColor: 255 },
+      styles: { fontSize: 9, cellPadding: 4 },
+    });
+    
+    // Daily statistics
+    const finalY = (doc as any).lastAutoTable.finalY || 150;
+    doc.setTextColor(30, 41, 59);
+    doc.setFontSize(12);
+    doc.text('СТАТИСТИКА ПО ДНЯМ', 14, finalY + 15);
+    
+    autoTable(doc, {
+      startY: finalY + 20,
+      head: [['Дата', 'Расход', 'Показы', 'Клики', 'Лиды', 'Выручка']],
+      body: dailyData.map(day => [
+        day.date,
+        `${day.spend.toLocaleString('ru-RU')} ₽`,
+        day.impressions.toLocaleString('ru-RU'),
+        day.clicks.toLocaleString('ru-RU'),
+        day.leads.toString(),
+        `${day.revenue.toLocaleString('ru-RU')} ₽`,
+      ]),
+      theme: 'striped',
+      headStyles: { fillColor: [30, 41, 59], textColor: 255 },
+      styles: { fontSize: 8, cellPadding: 3 },
+    });
+    
+    // Footer
+    const pageCount = doc.getNumberOfPages();
+    for (let i = 1; i <= pageCount; i++) {
+      doc.setPage(i);
+      doc.setFontSize(8);
+      doc.setTextColor(148, 163, 184);
+      doc.text(
+        `Сгенерировано: ${format(new Date(), 'dd.MM.yyyy HH:mm', { locale: ru })} | Страница ${i} из ${pageCount}`,
+        pageWidth / 2,
+        doc.internal.pageSize.getHeight() - 10,
+        { align: 'center' }
+      );
+    }
+    
+    doc.save(`report_${project.name.replace(/\s+/g, '_')}_${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+    toast.success('PDF отчёт скачан');
   };
 
   const getStatusVariant = (status: string) => {
@@ -201,6 +284,42 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
               <X className="w-5 h-5" />
             </Button>
           </div>
+        </div>
+
+        {/* Date Range Picker */}
+        <div className="px-6 py-3 border-b border-border/50 flex items-center justify-between">
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" size="sm" className="gap-2">
+                <CalendarIcon className="w-4 h-4" />
+                {dateRange?.from ? (
+                  dateRange.to ? (
+                    <>
+                      {format(dateRange.from, 'dd.MM.yyyy', { locale: ru })} - {format(dateRange.to, 'dd.MM.yyyy', { locale: ru })}
+                    </>
+                  ) : (
+                    format(dateRange.from, 'dd.MM.yyyy', { locale: ru })
+                  )
+                ) : (
+                  'Выберите период'
+                )}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="start">
+              <Calendar
+                mode="range"
+                defaultMonth={dateRange?.from}
+                selected={dateRange}
+                onSelect={setDateRange}
+                numberOfMonths={2}
+                locale={ru}
+                className="pointer-events-auto"
+              />
+            </PopoverContent>
+          </Popover>
+          <p className="text-xs text-muted-foreground">
+            Данные за период: {dailyData.length} дней
+          </p>
         </div>
 
         {/* Content */}
@@ -373,12 +492,12 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
             </div>
           </div>
 
-          {/* Dynamics chart: CPL, ROMI, Spend */}
+          {/* Dynamics chart: Daily stats */}
           <div className="bg-muted/30 rounded-xl p-4">
-            <h4 className="text-sm font-medium text-foreground mb-4">Динамика показателей</h4>
+            <h4 className="text-sm font-medium text-foreground mb-4">Динамика за период</h4>
             <div className="h-72">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={dynamicsData}>
+                <LineChart data={dailyData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                   <XAxis 
                     dataKey="date" 
@@ -389,14 +508,14 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
                     yAxisId="left"
                     stroke="hsl(var(--muted-foreground))" 
                     fontSize={11}
-                    tickFormatter={(value) => `${value}%`}
+                    tickFormatter={(value) => value.toLocaleString()}
                   />
                   <YAxis 
                     yAxisId="right"
                     orientation="right"
                     stroke="hsl(var(--muted-foreground))" 
                     fontSize={11}
-                    tickFormatter={(value) => `₽${value}`}
+                    tickFormatter={(value) => `₽${(value / 1000).toFixed(0)}k`}
                   />
                   <Tooltip 
                     contentStyle={{ 
@@ -405,40 +524,40 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
                       borderRadius: '8px'
                     }}
                     formatter={(value: number, name: string) => {
-                      if (name === 'ROMI (%)') return `${value}%`;
-                      return `₽${value}`;
+                      if (name === 'Расход' || name === 'Выручка') return `${value.toLocaleString('ru-RU')} ₽`;
+                      return value.toLocaleString('ru-RU');
                     }}
                   />
                   <Legend />
                   <Line 
                     yAxisId="right"
                     type="monotone" 
-                    dataKey="cpl" 
-                    name="CPL (₽)" 
+                    dataKey="spend" 
+                    name="Расход" 
                     stroke="hsl(var(--primary))" 
                     strokeWidth={2}
-                    dot={{ r: 3 }}
-                    activeDot={{ r: 5 }}
+                    dot={{ r: 2 }}
+                    activeDot={{ r: 4 }}
                   />
                   <Line 
                     yAxisId="left"
                     type="monotone" 
-                    dataKey="romi" 
-                    name="ROMI (%)" 
+                    dataKey="leads" 
+                    name="Лиды" 
                     stroke="hsl(var(--warning))" 
                     strokeWidth={2}
-                    dot={{ r: 3 }}
-                    activeDot={{ r: 5 }}
+                    dot={{ r: 2 }}
+                    activeDot={{ r: 4 }}
                   />
                   <Line 
                     yAxisId="right"
                     type="monotone" 
-                    dataKey="spend" 
-                    name="Расход (₽)" 
+                    dataKey="revenue" 
+                    name="Выручка" 
                     stroke="hsl(var(--chart-3))" 
                     strokeWidth={2}
-                    dot={{ r: 3 }}
-                    activeDot={{ r: 5 }}
+                    dot={{ r: 2 }}
+                    activeDot={{ r: 4 }}
                   />
                 </LineChart>
               </ResponsiveContainer>
