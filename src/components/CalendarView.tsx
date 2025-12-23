@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Calendar, Clock, Video, Users, Pencil, Trash2 } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { Calendar, Clock, Video, Pencil, Trash2, CheckSquare, MessageSquare } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import AddEventModal from './AddEventModal';
@@ -21,15 +20,16 @@ interface Event {
   title: string;
   time: string;
   duration: string;
-  type: 'meeting' | 'client' | 'review' | 'training';
-  participants: number;
+  type: 'meeting' | 'client' | 'review' | 'training' | 'task';
+  comment?: string;
 }
 
 const mockEvents: Event[] = [
-  { id: '1', title: 'Планерка команды', time: '09:00', duration: '1ч', type: 'meeting', participants: 5 },
-  { id: '2', title: 'Созвон с ООО Автомир', time: '11:00', duration: '30мин', type: 'client', participants: 2 },
-  { id: '3', title: 'Разбор метрик недели', time: '14:00', duration: '2ч', type: 'review', participants: 3 },
-  { id: '4', title: 'Обучение: новые фичи Яндекс.Директ', time: '16:00', duration: '1ч', type: 'training', participants: 8 },
+  { id: '1', title: 'Планерка команды', time: '09:00', duration: '1ч', type: 'meeting' },
+  { id: '2', title: 'Созвон с ООО Автомир', time: '11:00', duration: '30мин', type: 'client', comment: 'Обсудить новую рекламную кампанию' },
+  { id: '3', title: 'Разбор метрик недели', time: '14:00', duration: '2ч', type: 'review' },
+  { id: '4', title: 'Обучение: новые фичи Яндекс.Директ', time: '16:00', duration: '1ч', type: 'training' },
+  { id: '5', title: 'Подготовить отчёт', time: '17:00', duration: '1ч', type: 'task', comment: 'Для клиента MaxGym' },
 ];
 
 const upcomingDates = [
@@ -84,7 +84,19 @@ const CalendarView = () => {
       case 'client': return 'bg-success/20 border-success/30 text-success';
       case 'review': return 'bg-warning/20 border-warning/30 text-warning';
       case 'training': return 'bg-chart-5/20 border-chart-5/30 text-chart-5';
+      case 'task': return 'bg-chart-3/20 border-chart-3/30 text-chart-3';
       default: return 'bg-muted border-border text-muted-foreground';
+    }
+  };
+
+  const getTypeLabel = (type: string) => {
+    switch (type) {
+      case 'meeting': return 'Встреча';
+      case 'client': return 'С клиентом';
+      case 'review': return 'Ревью';
+      case 'training': return 'Обучение';
+      case 'task': return 'Задача';
+      default: return type;
     }
   };
 
@@ -116,17 +128,23 @@ const CalendarView = () => {
               >
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
-                    <h3 className="font-semibold text-foreground">{event.title}</h3>
+                    <div className="flex items-center gap-2">
+                      {event.type === 'task' && <CheckSquare className="w-4 h-4" />}
+                      <h3 className="font-semibold text-foreground">{event.title}</h3>
+                    </div>
                     <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
                       <div className="flex items-center gap-1">
                         <Clock className="w-4 h-4" />
                         {event.time} • {event.duration}
                       </div>
-                      <div className="flex items-center gap-1">
-                        <Users className="w-4 h-4" />
-                        {event.participants}
-                      </div>
+                      <span className="text-xs px-2 py-0.5 rounded bg-muted/50">{getTypeLabel(event.type)}</span>
                     </div>
+                    {event.comment && (
+                      <div className="flex items-start gap-1 mt-2 text-sm text-muted-foreground">
+                        <MessageSquare className="w-4 h-4 mt-0.5 shrink-0" />
+                        <span>{event.comment}</span>
+                      </div>
+                    )}
                   </div>
                   <div className="flex items-center gap-1">
                     <Button variant="ghost" size="sm" onClick={() => handleEdit(event)}>
@@ -135,9 +153,11 @@ const CalendarView = () => {
                     <Button variant="ghost" size="sm" onClick={() => handleDeleteClick(event)}>
                       <Trash2 className="w-4 h-4 text-destructive" />
                     </Button>
-                    <Button variant="ghost" size="sm">
-                      <Video className="w-4 h-4" />
-                    </Button>
+                    {event.type !== 'task' && (
+                      <Button variant="ghost" size="sm">
+                        <Video className="w-4 h-4" />
+                      </Button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -178,8 +198,8 @@ const CalendarView = () => {
                 <p className="text-xs text-muted-foreground">С клиентами</p>
               </div>
               <div className="text-center p-3 rounded-lg bg-muted/30">
-                <p className="text-2xl font-bold text-warning">2</p>
-                <p className="text-xs text-muted-foreground">Дедлайна</p>
+                <p className="text-2xl font-bold text-chart-3">{events.filter(e => e.type === 'task').length}</p>
+                <p className="text-xs text-muted-foreground">Задач</p>
               </div>
               <div className="text-center p-3 rounded-lg bg-muted/30">
                 <p className="text-2xl font-bold text-chart-5">{events.filter(e => e.type === 'training').length}</p>

@@ -9,6 +9,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import {
   Select,
   SelectContent,
@@ -23,8 +24,8 @@ interface Event {
   title: string;
   time: string;
   duration: string;
-  type: 'meeting' | 'client' | 'review' | 'training';
-  participants: number;
+  type: 'meeting' | 'client' | 'review' | 'training' | 'task';
+  comment?: string;
 }
 
 interface AddEventModalProps {
@@ -39,8 +40,8 @@ const AddEventModal = ({ open, onOpenChange, onAdd, onUpdate, editingEvent }: Ad
   const [title, setTitle] = useState('');
   const [time, setTime] = useState('');
   const [duration, setDuration] = useState('30мин');
-  const [type, setType] = useState<'meeting' | 'client' | 'review' | 'training'>('meeting');
-  const [participants, setParticipants] = useState('1');
+  const [type, setType] = useState<'meeting' | 'client' | 'review' | 'training' | 'task'>('meeting');
+  const [comment, setComment] = useState('');
 
   const isEditing = !!editingEvent;
 
@@ -50,13 +51,13 @@ const AddEventModal = ({ open, onOpenChange, onAdd, onUpdate, editingEvent }: Ad
       setTime(editingEvent.time);
       setDuration(editingEvent.duration);
       setType(editingEvent.type);
-      setParticipants(editingEvent.participants.toString());
+      setComment(editingEvent.comment || '');
     } else {
       setTitle('');
       setTime('');
       setDuration('30мин');
       setType('meeting');
-      setParticipants('1');
+      setComment('');
     }
   }, [editingEvent, open]);
 
@@ -78,7 +79,7 @@ const AddEventModal = ({ open, onOpenChange, onAdd, onUpdate, editingEvent }: Ad
       time,
       duration,
       type,
-      participants: parseInt(participants) || 1,
+      comment: comment.trim() || undefined,
     };
 
     if (isEditing && onUpdate) {
@@ -94,7 +95,7 @@ const AddEventModal = ({ open, onOpenChange, onAdd, onUpdate, editingEvent }: Ad
     setTime('');
     setDuration('30мин');
     setType('meeting');
-    setParticipants('1');
+    setComment('');
     onOpenChange(false);
   };
 
@@ -158,19 +159,20 @@ const AddEventModal = ({ open, onOpenChange, onAdd, onUpdate, editingEvent }: Ad
                 <SelectItem value="client">С клиентом</SelectItem>
                 <SelectItem value="review">Ревью</SelectItem>
                 <SelectItem value="training">Обучение</SelectItem>
+                <SelectItem value="task">Задача</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="participants">Участники</Label>
-            <Input
-              id="participants"
-              type="number"
-              min="1"
-              max="100"
-              value={participants}
-              onChange={(e) => setParticipants(e.target.value)}
+            <Label htmlFor="comment">Комментарий</Label>
+            <Textarea
+              id="comment"
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              placeholder="Дополнительная информация..."
+              maxLength={500}
+              rows={3}
             />
           </div>
 
