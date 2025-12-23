@@ -58,7 +58,7 @@ const AddTaskModal = ({ open, onOpenChange, onAddTask }: AddTaskModalProps) => {
       priority,
       completed: false,
       dueTime: dueTime || undefined,
-      projectName: projectName.trim() || undefined,
+      projectName: projectName && projectName !== 'none' ? projectName.trim() : undefined,
     };
 
     onAddTask(newTask);
@@ -125,7 +125,7 @@ const AddTaskModal = ({ open, onOpenChange, onAddTask }: AddTaskModalProps) => {
                 <SelectValue placeholder="Выберите проект" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Без проекта</SelectItem>
+                <SelectItem value="none">Без проекта</SelectItem>
                 <SelectItem value="Автосалон Premium">Автосалон Premium</SelectItem>
                 <SelectItem value="Стоматология Smile">Стоматология Smile</SelectItem>
                 <SelectItem value="Фитнес MaxGym">Фитнес MaxGym</SelectItem>
