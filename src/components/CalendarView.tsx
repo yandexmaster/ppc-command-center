@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Calendar, Clock, Video, Pencil, Trash2, CheckSquare, MessageSquare } from 'lucide-react';
+import { Calendar, Clock, Video, Pencil, Trash2, CheckSquare, MessageSquare, CalendarDays, FileText, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import AddEventModal from './AddEventModal';
@@ -14,6 +14,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog';
 
 interface Event {
   id: string;
@@ -24,6 +31,15 @@ interface Event {
   comment?: string;
 }
 
+interface UpcomingEvent {
+  id: string;
+  date: string;
+  event: string;
+  type: 'deadline' | 'hypothesis' | 'report';
+  description?: string;
+  project?: string;
+}
+
 const mockEvents: Event[] = [
   { id: '1', title: 'Планерка команды', time: '09:00', duration: '1ч', type: 'meeting' },
   { id: '2', title: 'Созвон с ООО Автомир', time: '11:00', duration: '30мин', type: 'client', comment: 'Обсудить новую рекламную кампанию' },
@@ -32,10 +48,30 @@ const mockEvents: Event[] = [
   { id: '5', title: 'Подготовить отчёт', time: '17:00', duration: '1ч', type: 'task', comment: 'Для клиента MaxGym' },
 ];
 
-const upcomingDates = [
-  { date: '17 янв', event: 'Дедлайн: отчет для MaxGym' },
-  { date: '18 янв', event: 'Проверка гипотезы #2' },
-  { date: '20 янв', event: 'Ежемесячный отчет' },
+const upcomingDates: UpcomingEvent[] = [
+  { 
+    id: '1', 
+    date: '17 янв', 
+    event: 'Дедлайн: отчет для MaxGym', 
+    type: 'deadline',
+    description: 'Необходимо подготовить полный отчёт по рекламной кампании за декабрь, включая анализ метрик и рекомендации.',
+    project: 'MaxGym'
+  },
+  { 
+    id: '2', 
+    date: '18 янв', 
+    event: 'Проверка гипотезы #2', 
+    type: 'hypothesis',
+    description: 'Проверить гипотезу об увеличении конверсии при изменении заголовков объявлений.',
+    project: 'АвтоМир'
+  },
+  { 
+    id: '3', 
+    date: '20 янв', 
+    event: 'Ежемесячный отчет', 
+    type: 'report',
+    description: 'Сводный отчёт по всем проектам агентства за январь.',
+  },
 ];
 
 const CalendarView = () => {
@@ -45,6 +81,25 @@ const CalendarView = () => {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [eventToDelete, setEventToDelete] = useState<Event | null>(null);
   const [typeFilter, setTypeFilter] = useState<string | null>(null);
+  const [selectedUpcoming, setSelectedUpcoming] = useState<UpcomingEvent | null>(null);
+
+  const getUpcomingTypeIcon = (type: string) => {
+    switch (type) {
+      case 'deadline': return <Clock className="w-5 h-5 text-destructive" />;
+      case 'hypothesis': return <CheckSquare className="w-5 h-5 text-warning" />;
+      case 'report': return <FileText className="w-5 h-5 text-primary" />;
+      default: return <CalendarDays className="w-5 h-5 text-muted-foreground" />;
+    }
+  };
+
+  const getUpcomingTypeLabel = (type: string) => {
+    switch (type) {
+      case 'deadline': return 'Дедлайн';
+      case 'hypothesis': return 'Гипотеза';
+      case 'report': return 'Отчёт';
+      default: return 'Событие';
+    }
+  };
 
   const addEvent = (event: Event) => {
     setEvents([...events, event].sort((a, b) => a.time.localeCompare(b.time)));
@@ -199,17 +254,19 @@ const CalendarView = () => {
           <div className="glass rounded-2xl p-6">
             <h3 className="font-semibold text-foreground mb-4">Ближайшие события</h3>
             <div className="space-y-3">
-              {upcomingDates.map((item, index) => (
-                <div
-                  key={index}
-                  className="flex items-center gap-3 p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors"
+              {upcomingDates.map((item) => (
+                <button
+                  key={item.id}
+                  onClick={() => setSelectedUpcoming(item)}
+                  className="w-full flex items-center gap-3 p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors text-left group"
                 >
-                  <div className="w-12 text-center">
+                  <div className="w-12 text-center shrink-0">
                     <p className="text-xs text-muted-foreground">{item.date.split(' ')[1]}</p>
                     <p className="text-lg font-bold text-foreground">{item.date.split(' ')[0]}</p>
                   </div>
-                  <p className="text-sm text-foreground">{item.event}</p>
-                </div>
+                  <p className="text-sm text-foreground flex-1">{item.event}</p>
+                  <ChevronRight className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+                </button>
               ))}
             </div>
           </div>
@@ -287,6 +344,49 @@ const CalendarView = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <Dialog open={!!selectedUpcoming} onOpenChange={(open) => !open && setSelectedUpcoming(null)}>
+        <DialogContent className="sm:max-w-[425px] glass">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              {selectedUpcoming && getUpcomingTypeIcon(selectedUpcoming.type)}
+              {selectedUpcoming?.event}
+            </DialogTitle>
+            <DialogDescription>
+              {selectedUpcoming && getUpcomingTypeLabel(selectedUpcoming.type)} • {selectedUpcoming?.date}
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            {selectedUpcoming?.project && (
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-muted-foreground">Проект:</span>
+                <span className="text-sm font-medium text-foreground">{selectedUpcoming.project}</span>
+              </div>
+            )}
+            
+            {selectedUpcoming?.description && (
+              <div className="space-y-2">
+                <span className="text-sm text-muted-foreground">Описание:</span>
+                <p className="text-sm text-foreground bg-muted/30 p-3 rounded-lg">
+                  {selectedUpcoming.description}
+                </p>
+              </div>
+            )}
+
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <CalendarDays className="w-4 h-4" />
+              <span>Дата: {selectedUpcoming?.date} 2025</span>
+            </div>
+          </div>
+
+          <div className="flex justify-end">
+            <Button variant="outline" onClick={() => setSelectedUpcoming(null)}>
+              Закрыть
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
   );
 };
