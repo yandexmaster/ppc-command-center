@@ -85,10 +85,24 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
   const projectDiaryEntries = mockDiaryEntries.filter(entry => entry.projectId === project.id);
 
   const handleSaveKPI = () => {
+    // Calculate derived metrics
+    const calculatedLeads = editedPlanMetrics.cpl > 0 
+      ? Math.round(editedPlanMetrics.budget / editedPlanMetrics.cpl) 
+      : 0;
+    const calculatedCheckins = Math.round(calculatedLeads * ((editedPlanMetrics.conversionToCheckin || 0) / 100));
+    const calculatedRevenue = editedPlanMetrics.budget * (1 + editedPlanMetrics.romi / 100);
+
+    const fullPlanMetrics: ProjectMetrics = {
+      ...editedPlanMetrics,
+      leads: calculatedLeads,
+      checkins: calculatedCheckins,
+      revenue: calculatedRevenue,
+    };
+
     if (onUpdateProject) {
       onUpdateProject({
         ...project,
-        planMetrics: editedPlanMetrics,
+        planMetrics: fullPlanMetrics,
       });
     }
     setIsEditingKPI(false);
@@ -500,99 +514,73 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
 
       {/* Edit KPI Modal */}
       <Dialog open={isEditingKPI} onOpenChange={setIsEditingKPI}>
-        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+        <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Редактирование плановых KPI</DialogTitle>
           </DialogHeader>
           <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="planBudget">Плановый бюджет (₽)</Label>
-                <Input
-                  id="planBudget"
-                  type="number"
-                  value={editedPlanMetrics.budget}
-                  onChange={(e) => setEditedPlanMetrics(prev => ({ ...prev, budget: Number(e.target.value) }))}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="planLeads">Плановые лиды</Label>
-                <Input
-                  id="planLeads"
-                  type="number"
-                  value={editedPlanMetrics.leads}
-                  onChange={(e) => setEditedPlanMetrics(prev => ({ ...prev, leads: Number(e.target.value) }))}
-                />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="planRevenue">Плановая выручка (₽)</Label>
-                <Input
-                  id="planRevenue"
-                  type="number"
-                  value={editedPlanMetrics.revenue}
-                  onChange={(e) => setEditedPlanMetrics(prev => ({ ...prev, revenue: Number(e.target.value) }))}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="planCheckins">Плановые чекины</Label>
-                <Input
-                  id="planCheckins"
-                  type="number"
-                  value={editedPlanMetrics.checkins}
-                  onChange={(e) => setEditedPlanMetrics(prev => ({ ...prev, checkins: Number(e.target.value) }))}
-                />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="planCpl">Плановый CPL (₽)</Label>
-                <Input
-                  id="planCpl"
-                  type="number"
-                  value={editedPlanMetrics.cpl}
-                  onChange={(e) => setEditedPlanMetrics(prev => ({ ...prev, cpl: Number(e.target.value) }))}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="planRomi">Плановый ROMI (%)</Label>
-                <Input
-                  id="planRomi"
-                  type="number"
-                  value={editedPlanMetrics.romi}
-                  onChange={(e) => setEditedPlanMetrics(prev => ({ ...prev, romi: Number(e.target.value) }))}
-                />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="planCpc">Плановый CPC (₽)</Label>
-                <Input
-                  id="planCpc"
-                  type="number"
-                  value={editedPlanMetrics.cpc}
-                  onChange={(e) => setEditedPlanMetrics(prev => ({ ...prev, cpc: Number(e.target.value) }))}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="planImpressions">Плановые показы</Label>
-                <Input
-                  id="planImpressions"
-                  type="number"
-                  value={editedPlanMetrics.impressions}
-                  onChange={(e) => setEditedPlanMetrics(prev => ({ ...prev, impressions: Number(e.target.value) }))}
-                />
-              </div>
+            <div className="space-y-2">
+              <Label htmlFor="planBudget">Плановый бюджет (₽)</Label>
+              <Input
+                id="planBudget"
+                type="number"
+                value={editedPlanMetrics.budget}
+                onChange={(e) => setEditedPlanMetrics(prev => ({ ...prev, budget: Number(e.target.value) }))}
+              />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="planClicks">Плановые клики</Label>
+              <Label htmlFor="planCheckins">Плановые чекины (%)</Label>
               <Input
-                id="planClicks"
+                id="planCheckins"
                 type="number"
-                value={editedPlanMetrics.clicks}
-                onChange={(e) => setEditedPlanMetrics(prev => ({ ...prev, clicks: Number(e.target.value) }))}
+                value={editedPlanMetrics.conversionToCheckin || 0}
+                onChange={(e) => setEditedPlanMetrics(prev => ({ ...prev, conversionToCheckin: Number(e.target.value) }))}
               />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="planCpl">Плановый CPL (₽)</Label>
+              <Input
+                id="planCpl"
+                type="number"
+                value={editedPlanMetrics.cpl}
+                onChange={(e) => setEditedPlanMetrics(prev => ({ ...prev, cpl: Number(e.target.value) }))}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="planRomi">Плановый ROMI (%)</Label>
+              <Input
+                id="planRomi"
+                type="number"
+                value={editedPlanMetrics.romi}
+                onChange={(e) => setEditedPlanMetrics(prev => ({ ...prev, romi: Number(e.target.value) }))}
+              />
+            </div>
+
+            {/* Auto-calculated preview */}
+            <div className="bg-muted/30 rounded-lg p-4 space-y-2">
+              <p className="text-xs text-muted-foreground font-medium mb-2">Рассчитанные показатели:</p>
+              <div className="grid grid-cols-2 gap-2 text-sm">
+                <div>
+                  <span className="text-muted-foreground">Плановые лиды:</span>
+                  <p className="font-medium text-foreground">
+                    {editedPlanMetrics.cpl > 0 ? Math.round(editedPlanMetrics.budget / editedPlanMetrics.cpl) : 0}
+                  </p>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Плановые чекины:</span>
+                  <p className="font-medium text-foreground">
+                    {editedPlanMetrics.cpl > 0 
+                      ? Math.round((editedPlanMetrics.budget / editedPlanMetrics.cpl) * ((editedPlanMetrics.conversionToCheckin || 0) / 100))
+                      : 0}
+                  </p>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Плановая выручка:</span>
+                  <p className="font-medium text-foreground">
+                    {formatCurrency(editedPlanMetrics.budget * (1 + editedPlanMetrics.romi / 100))}
+                  </p>
+                </div>
+              </div>
             </div>
           </div>
           <DialogFooter>
