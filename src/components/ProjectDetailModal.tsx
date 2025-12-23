@@ -135,6 +135,7 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
   const handleDownloadReport = () => {
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
     
     // Header
     doc.setFillColor(30, 41, 59);
@@ -147,7 +148,7 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
     doc.text(project.name, 14, 32);
     
     // Date range
-    doc.setTextColor(100, 116, 139);
+    doc.setTextColor(200, 200, 200);
     doc.setFontSize(10);
     const dateRangeText = dateRange?.from && dateRange?.to
       ? `${format(dateRange.from, 'dd.MM.yyyy', { locale: ru })} - ${format(dateRange.to, 'dd.MM.yyyy', { locale: ru })}`
@@ -186,14 +187,78 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
       styles: { fontSize: 9, cellPadding: 4 },
     });
     
-    // Daily statistics
-    const finalY = (doc as any).lastAutoTable.finalY || 150;
+    // Visual bar chart for Budget vs Revenue
+    let currentY = (doc as any).lastAutoTable.finalY + 15;
     doc.setTextColor(30, 41, 59);
     doc.setFontSize(12);
-    doc.text('СТАТИСТИКА ПО ДНЯМ', 14, finalY + 15);
+    doc.text('ВИЗУАЛИЗАЦИЯ: БЮДЖЕТ vs ВЫРУЧКА', 14, currentY);
+    currentY += 10;
+    
+    const maxValue = Math.max(project.metrics.budget, project.metrics.revenue, project.planMetrics.budget);
+    const barMaxWidth = 120;
+    
+    // Budget bar
+    doc.setFontSize(9);
+    doc.setTextColor(71, 85, 105);
+    doc.text('Бюджет (факт)', 14, currentY + 5);
+    doc.setFillColor(59, 130, 246);
+    const budgetWidth = (project.metrics.budget / maxValue) * barMaxWidth;
+    doc.rect(60, currentY, budgetWidth, 8, 'F');
+    doc.text(`${project.metrics.budget.toLocaleString('ru-RU')} ₽`, 65 + budgetWidth, currentY + 6);
+    currentY += 12;
+    
+    // Plan budget bar
+    doc.text('Бюджет (план)', 14, currentY + 5);
+    doc.setFillColor(148, 163, 184);
+    const planBudgetWidth = (project.planMetrics.budget / maxValue) * barMaxWidth;
+    doc.rect(60, currentY, planBudgetWidth, 8, 'F');
+    doc.text(`${project.planMetrics.budget.toLocaleString('ru-RU')} ₽`, 65 + planBudgetWidth, currentY + 6);
+    currentY += 12;
+    
+    // Revenue bar
+    doc.text('Выручка (факт)', 14, currentY + 5);
+    doc.setFillColor(34, 197, 94);
+    const revenueWidth = (project.metrics.revenue / maxValue) * barMaxWidth;
+    doc.rect(60, currentY, Math.min(revenueWidth, barMaxWidth), 8, 'F');
+    doc.text(`${project.metrics.revenue.toLocaleString('ru-RU')} ₽`, 65 + Math.min(revenueWidth, barMaxWidth), currentY + 6);
+    currentY += 20;
+    
+    // Execution progress
+    doc.setFontSize(12);
+    doc.setTextColor(30, 41, 59);
+    doc.text('ПРОГРЕСС ВЫПОЛНЕНИЯ', 14, currentY);
+    currentY += 10;
+    
+    // Leads progress
+    doc.setFontSize(9);
+    doc.setTextColor(71, 85, 105);
+    const leadsProgress = Math.min((project.metrics.leads / project.planMetrics.leads) * 100, 100);
+    doc.text(`Лиды: ${leadsProgress.toFixed(1)}%`, 14, currentY + 5);
+    doc.setFillColor(229, 231, 235);
+    doc.rect(60, currentY, barMaxWidth, 8, 'F');
+    doc.setFillColor(leadsProgress >= 100 ? 34 : 59, leadsProgress >= 100 ? 197 : 130, leadsProgress >= 100 ? 94 : 246);
+    doc.rect(60, currentY, (leadsProgress / 100) * barMaxWidth, 8, 'F');
+    currentY += 12;
+    
+    // Budget progress
+    const budgetProgress = Math.min((project.metrics.budget / project.planMetrics.budget) * 100, 100);
+    doc.text(`Бюджет: ${budgetProgress.toFixed(1)}%`, 14, currentY + 5);
+    doc.setFillColor(229, 231, 235);
+    doc.rect(60, currentY, barMaxWidth, 8, 'F');
+    doc.setFillColor(budgetProgress >= 100 ? 34 : 59, budgetProgress >= 100 ? 197 : 130, budgetProgress >= 100 ? 94 : 246);
+    doc.rect(60, currentY, (budgetProgress / 100) * barMaxWidth, 8, 'F');
+    currentY += 20;
+    
+    // Daily statistics on new page
+    doc.addPage();
+    doc.setFillColor(30, 41, 59);
+    doc.rect(0, 0, pageWidth, 25, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(14);
+    doc.text('СТАТИСТИКА ПО ДНЯМ', 14, 17);
     
     autoTable(doc, {
-      startY: finalY + 20,
+      startY: 35,
       head: [['Дата', 'Расход', 'Показы', 'Клики', 'Лиды', 'Выручка']],
       body: dailyData.map(day => [
         day.date,
@@ -208,7 +273,26 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
       styles: { fontSize: 8, cellPadding: 3 },
     });
     
-    // Footer
+    // Mini sparkline chart using rectangles
+    const chartY = (doc as any).lastAutoTable.finalY + 15;
+    doc.setTextColor(30, 41, 59);
+    doc.setFontSize(12);
+    doc.text('ДИНАМИКА РАСХОДОВ', 14, chartY);
+    
+    if (dailyData.length > 0) {
+      const maxSpend = Math.max(...dailyData.map(d => d.spend));
+      const chartHeight = 30;
+      const barWidth = Math.min(8, (pageWidth - 40) / dailyData.length);
+      
+      dailyData.forEach((day, index) => {
+        const barHeight = (day.spend / maxSpend) * chartHeight;
+        const x = 14 + index * (barWidth + 2);
+        doc.setFillColor(59, 130, 246);
+        doc.rect(x, chartY + 10 + (chartHeight - barHeight), barWidth, barHeight, 'F');
+      });
+    }
+    
+    // Footer on all pages
     const pageCount = doc.getNumberOfPages();
     for (let i = 1; i <= pageCount; i++) {
       doc.setPage(i);
@@ -217,7 +301,7 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
       doc.text(
         `Сгенерировано: ${format(new Date(), 'dd.MM.yyyy HH:mm', { locale: ru })} | Страница ${i} из ${pageCount}`,
         pageWidth / 2,
-        doc.internal.pageSize.getHeight() - 10,
+        pageHeight - 10,
         { align: 'center' }
       );
     }
@@ -273,9 +357,16 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
             </p>
           </div>
           <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => setIsEditingKPI(true)}>
+              <Edit2 className="w-4 h-4 mr-2" />
+              Редактировать KPI
+            </Button>
+            <Button variant="default" size="sm" onClick={handleDownloadReport}>
+              <Download className="w-4 h-4 mr-2" />
+              Скачать отчет
+            </Button>
             <Button variant="outline" size="sm" className="text-warning border-warning/50 hover:bg-warning/10">
-              <Archive className="w-4 h-4 mr-2" />
-              В архив
+              <Archive className="w-4 h-4" />
             </Button>
             <Button variant="outline" size="sm" className="text-destructive border-destructive/50 hover:bg-destructive/10">
               <Trash2 className="w-4 h-4" />
@@ -595,18 +686,6 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
             ) : (
               <p className="text-sm text-muted-foreground text-center py-4">Нет записей в дневнике</p>
             )}
-          </div>
-
-          {/* Quick actions */}
-          <div className="flex flex-wrap gap-3 pt-2">
-            <Button variant="outline" size="sm" onClick={() => setIsEditingKPI(true)}>
-              <Edit2 className="w-4 h-4 mr-2" />
-              Редактировать KPI
-            </Button>
-            <Button variant="outline" size="sm" onClick={handleDownloadReport}>
-              <Download className="w-4 h-4 mr-2" />
-              Скачать отчет
-            </Button>
           </div>
         </div>
       </div>
