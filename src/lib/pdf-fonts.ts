@@ -2,24 +2,34 @@
 // Using a more reliable approach with proper font loading
 
 let cachedFont: string | null = null;
+let cachedBoldFont: string | null = null;
 
 export const loadRobotoFont = async (doc: any): Promise<boolean> => {
   try {
-    // Use cached font if available
-    if (cachedFont) {
+    // Use cached fonts if available
+    if (cachedFont && cachedBoldFont) {
       doc.addFileToVFS('Roboto-Regular.ttf', cachedFont);
       doc.addFont('Roboto-Regular.ttf', 'Roboto', 'normal');
+      doc.addFileToVFS('Roboto-Bold.ttf', cachedBoldFont);
+      doc.addFont('Roboto-Bold.ttf', 'Roboto', 'bold');
       doc.setFont('Roboto');
       return true;
     }
 
-    // Try multiple font sources for reliability
-    const fontUrls = [
+    // Font sources - regular and bold
+    const regularFontUrls = [
       'https://cdn.jsdelivr.net/fontsource/fonts/roboto@latest/cyrillic-400-normal.ttf',
       'https://fonts.gstatic.com/s/roboto/v30/KFOmCnqEu92Fr1Mu4mxK.woff2',
     ];
     
-    for (const url of fontUrls) {
+    const boldFontUrls = [
+      'https://cdn.jsdelivr.net/fontsource/fonts/roboto@latest/cyrillic-700-normal.ttf',
+      'https://fonts.gstatic.com/s/roboto/v30/KFOlCnqEu92Fr1MmWUlfBBc4.woff2',
+    ];
+    
+    // Load regular font
+    let regularLoaded = false;
+    for (const url of regularFontUrls) {
       try {
         const response = await fetch(url, { mode: 'cors' });
         if (!response.ok) continue;
@@ -27,24 +37,51 @@ export const loadRobotoFont = async (doc: any): Promise<boolean> => {
         const arrayBuffer = await response.arrayBuffer();
         const base64 = arrayBufferToBase64(arrayBuffer);
         
-        // Cache the font
         cachedFont = base64;
-        
-        // Add font to jsPDF
         doc.addFileToVFS('Roboto-Regular.ttf', base64);
         doc.addFont('Roboto-Regular.ttf', 'Roboto', 'normal');
-        doc.setFont('Roboto');
-        
-        return true;
+        regularLoaded = true;
+        break;
       } catch (e) {
-        console.warn('Failed to load font from:', url);
+        console.warn('Failed to load regular font from:', url);
         continue;
       }
     }
     
-    // If all URLs fail, return false
-    console.error('Failed to load Cyrillic font from all sources');
-    return false;
+    if (!regularLoaded) {
+      console.error('Failed to load Cyrillic regular font from all sources');
+      return false;
+    }
+    
+    // Load bold font
+    let boldLoaded = false;
+    for (const url of boldFontUrls) {
+      try {
+        const response = await fetch(url, { mode: 'cors' });
+        if (!response.ok) continue;
+        
+        const arrayBuffer = await response.arrayBuffer();
+        const base64 = arrayBufferToBase64(arrayBuffer);
+        
+        cachedBoldFont = base64;
+        doc.addFileToVFS('Roboto-Bold.ttf', base64);
+        doc.addFont('Roboto-Bold.ttf', 'Roboto', 'bold');
+        boldLoaded = true;
+        break;
+      } catch (e) {
+        console.warn('Failed to load bold font from:', url);
+        continue;
+      }
+    }
+    
+    // If bold didn't load, use regular as fallback for bold
+    if (!boldLoaded && cachedFont) {
+      doc.addFileToVFS('Roboto-Bold.ttf', cachedFont);
+      doc.addFont('Roboto-Bold.ttf', 'Roboto', 'bold');
+    }
+    
+    doc.setFont('Roboto');
+    return true;
   } catch (error) {
     console.error('Failed to load Roboto font:', error);
     return false;
