@@ -35,11 +35,17 @@ const SummaryCards = ({ filters }: SummaryCardsProps) => {
   const yesterdayChange = ((yesterdaySpend - dayBeforeSpend) / dayBeforeSpend) * 100;
 
   // Today's plan
-  const daysInMonth = 31;
-  const currentDay = 15;
+  const today = new Date();
+  const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+  const currentDay = today.getDate();
   const remainingDays = daysInMonth - currentDay;
   const remainingBudget = totalPlanSpend - totalSpend;
   const dailyPlan = remainingDays > 0 ? remainingBudget / remainingDays : 0;
+
+  // Forecast calculation: if we continue at current pace, what will be end of month result
+  const avgDailySpend = currentDay > 0 ? totalSpend / currentDay : 0;
+  const forecastSpend = avgDailySpend * daysInMonth;
+  const forecastPercent = totalPlanSpend > 0 ? (forecastSpend / totalPlanSpend) * 100 : 0;
 
   // Urgent projects
   const urgentCount = filteredProjects.filter(p => p.status === 'urgent').length;
@@ -47,13 +53,14 @@ const SummaryCards = ({ filters }: SummaryCardsProps) => {
   const cards = [
     {
       id: 'total',
-      title: 'Расход',
-      value: formatCurrency(totalSpend),
-      subtitle: `${spendPercent.toFixed(1)}% от плана`,
-      change: spendPercent - 100,
+      title: 'Общий плановый бюджет',
+      value: formatCurrency(totalPlanSpend),
+      factValue: formatCurrency(totalSpend),
+      factPercent: spendPercent,
+      forecastPercent: forecastPercent,
       icon: DollarSign,
       gradient: 'from-primary to-chart-5',
-      trend: spendPercent >= 100 ? 'up' : 'neutral',
+      isBudgetCard: true,
     },
     {
       id: 'yesterday',
@@ -119,7 +126,7 @@ const SummaryCards = ({ filters }: SummaryCardsProps) => {
                     <Icon className="w-5 h-5 text-foreground" />
                   </div>
                   
-                  {card.change !== undefined && (
+                  {card.change !== undefined && !card.isBudgetCard && (
                     <div className={cn(
                       "flex items-center gap-1 text-sm font-medium",
                       card.change > 0 ? "text-success" : card.change < 0 ? "text-destructive" : "text-muted-foreground"
@@ -134,19 +141,61 @@ const SummaryCards = ({ filters }: SummaryCardsProps) => {
                   )}
                 </div>
 
-                {/* Value */}
-                <div className="mb-1">
-                  <span className={cn(
-                    "text-2xl font-bold text-foreground",
-                    card.isAlert && "text-destructive"
-                  )}>
-                    {card.value}
-                  </span>
-                </div>
+                {/* Budget Card - Special Layout */}
+                {card.isBudgetCard ? (
+                  <>
+                    {/* Title */}
+                    <p className="text-sm font-medium text-muted-foreground mb-1">{card.title}</p>
+                    
+                    {/* Main Value - Plan */}
+                    <div className="mb-3">
+                      <span className="text-2xl font-bold text-foreground">
+                        {card.value}
+                      </span>
+                    </div>
 
-                {/* Title and subtitle */}
-                <p className="text-sm font-medium text-foreground mb-0.5">{card.title}</p>
-                <p className="text-xs text-muted-foreground">{card.subtitle}</p>
+                    {/* Fact */}
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="text-xs text-muted-foreground">Факт:</span>
+                      <span className="text-sm font-semibold text-chart-2">{card.factValue}</span>
+                    </div>
+
+                    {/* Progress bar */}
+                    <div className="w-full h-1.5 bg-muted rounded-full mb-2 overflow-hidden">
+                      <div 
+                        className="h-full bg-chart-2 rounded-full transition-all duration-500"
+                        style={{ width: `${Math.min(card.factPercent || 0, 100)}%` }}
+                      />
+                    </div>
+
+                    {/* Forecast */}
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-muted-foreground">Прогноз:</span>
+                      <span className={cn(
+                        "text-sm font-semibold",
+                        (card.forecastPercent || 0) >= 100 ? "text-success" : "text-amber-500"
+                      )}>
+                        {(card.forecastPercent || 0).toFixed(0)}% выполнения
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    {/* Value */}
+                    <div className="mb-1">
+                      <span className={cn(
+                        "text-2xl font-bold text-foreground",
+                        card.isAlert && "text-destructive"
+                      )}>
+                        {card.value}
+                      </span>
+                    </div>
+
+                    {/* Title and subtitle */}
+                    <p className="text-sm font-medium text-foreground mb-0.5">{card.title}</p>
+                    <p className="text-xs text-muted-foreground">{card.subtitle}</p>
+                  </>
+                )}
               </div>
             </div>
           );
