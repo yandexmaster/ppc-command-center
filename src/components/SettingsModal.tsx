@@ -14,7 +14,7 @@ import { currentUser } from '@/data/mockData';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
-import { Bot } from 'lucide-react';
+import { Bot, Building2 } from 'lucide-react';
 
 interface SettingsModalProps {
   open: boolean;
@@ -28,7 +28,9 @@ const SettingsModal = ({ open, onOpenChange }: SettingsModalProps) => {
   const [notifications, setNotifications] = useState(true);
   const [darkMode, setDarkMode] = useState(false);
   const [aiAssistantsEnabled, setAiAssistantsEnabled] = useState(true);
+  const [agencyName, setAgencyName] = useState('Рекламное агентство');
   const [loadingAiSetting, setLoadingAiSetting] = useState(false);
+  const [savingAgencyName, setSavingAgencyName] = useState(false);
 
   // Fetch agency settings on open
   useEffect(() => {
@@ -40,12 +42,13 @@ const SettingsModal = ({ open, onOpenChange }: SettingsModalProps) => {
   const fetchAgencySettings = async () => {
     const { data, error } = await supabase
       .from('agency_settings')
-      .select('ai_assistants_enabled')
+      .select('ai_assistants_enabled, agency_name')
       .limit(1)
       .maybeSingle();
     
     if (data) {
       setAiAssistantsEnabled(data.ai_assistants_enabled);
+      setAgencyName(data.agency_name || 'Рекламное агентство');
     }
   };
 
@@ -66,6 +69,25 @@ const SettingsModal = ({ open, onOpenChange }: SettingsModalProps) => {
       toast.error('Ошибка при сохранении настройки');
     } finally {
       setLoadingAiSetting(false);
+    }
+  };
+
+  const handleSaveAgencyName = async () => {
+    setSavingAgencyName(true);
+    try {
+      const { error } = await supabase
+        .from('agency_settings')
+        .update({ agency_name: agencyName })
+        .neq('id', '00000000-0000-0000-0000-000000000000');
+      
+      if (error) throw error;
+      
+      toast.success('Название агентства сохранено');
+    } catch (error) {
+      console.error('Error updating agency name:', error);
+      toast.error('Ошибка при сохранении названия');
+    } finally {
+      setSavingAgencyName(false);
     }
   };
 
@@ -140,9 +162,41 @@ const SettingsModal = ({ open, onOpenChange }: SettingsModalProps) => {
               </div>
             </div>
           </div>
-          {/* AI Assistants Section - Admin Only */}
+
+          {/* Agency Settings - Admin Only */}
           {isAdmin() && (
             <>
+              <Separator />
+              <div className="space-y-4">
+                <h3 className="text-sm font-medium text-foreground flex items-center gap-2">
+                  <Building2 className="h-4 w-4" />
+                  Агентство
+                </h3>
+                <div className="space-y-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="agencyName">Название агентства</Label>
+                    <div className="flex gap-2">
+                      <Input
+                        id="agencyName"
+                        value={agencyName}
+                        onChange={(e) => setAgencyName(e.target.value)}
+                        placeholder="Название вашего агентства"
+                      />
+                      <Button 
+                        size="sm" 
+                        onClick={handleSaveAgencyName}
+                        disabled={savingAgencyName}
+                      >
+                        {savingAgencyName ? '...' : 'Сохранить'}
+                      </Button>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Отображается в отчётах и документах
+                    </p>
+                  </div>
+                </div>
+              </div>
+
               <Separator />
               <div className="space-y-4">
                 <h3 className="text-sm font-medium text-foreground flex items-center gap-2">

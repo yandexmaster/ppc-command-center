@@ -15,6 +15,7 @@ import { ru } from 'date-fns/locale';
 import { DateRange } from 'react-day-picker';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { useAgencySettings } from '@/hooks/useAgencySettings';
 import { 
   BarChart, 
   Bar, 
@@ -68,6 +69,7 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
   const [selectedEntry, setSelectedEntry] = useState<DiaryEntry | null>(null);
   const [isEditingKPI, setIsEditingKPI] = useState(false);
   const [editedPlanMetrics, setEditedPlanMetrics] = useState<ProjectMetrics>(project.planMetrics);
+  const { agencyName } = useAgencySettings();
   
   // Date range - default to current month
   const [dateRange, setDateRange] = useState<DateRange | undefined>({
@@ -137,50 +139,53 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
     
-    // Header
+    // Header with agency name
     doc.setFillColor(30, 41, 59);
-    doc.rect(0, 0, pageWidth, 40, 'F');
+    doc.rect(0, 0, pageWidth, 50, 'F');
     
     doc.setTextColor(255, 255, 255);
-    doc.setFontSize(20);
-    doc.text('ОТЧЁТ ПО ПРОЕКТУ', 14, 20);
+    doc.setFontSize(12);
+    doc.text(agencyName.toUpperCase(), 14, 15);
+    
+    doc.setFontSize(18);
+    doc.text('ОТЧЁТ ПО ПРОЕКТУ', 14, 30);
     doc.setFontSize(14);
-    doc.text(project.name, 14, 32);
+    doc.text(project.name, 14, 42);
     
     // Date range
     doc.setTextColor(200, 200, 200);
     doc.setFontSize(10);
     const dateRangeText = dateRange?.from && dateRange?.to
-      ? `${format(dateRange.from, 'dd.MM.yyyy', { locale: ru })} - ${format(dateRange.to, 'dd.MM.yyyy', { locale: ru })}`
+      ? `Период: ${format(dateRange.from, 'dd.MM.yyyy', { locale: ru })} - ${format(dateRange.to, 'dd.MM.yyyy', { locale: ru })}`
       : 'Все даты';
-    doc.text(dateRangeText, pageWidth - 14, 32, { align: 'right' });
+    doc.text(dateRangeText, pageWidth - 14, 42, { align: 'right' });
     
     // Project info section
     doc.setTextColor(30, 41, 59);
     doc.setFontSize(12);
-    doc.text('ИНФОРМАЦИЯ О ПРОЕКТЕ', 14, 55);
+    doc.text('ИНФОРМАЦИЯ О ПРОЕКТЕ', 14, 65);
     
     doc.setFontSize(10);
     doc.setTextColor(71, 85, 105);
-    doc.text(`Клиент: ${project.clientName}`, 14, 65);
-    doc.text(`PM: ${project.specialistName}`, 14, 72);
-    doc.text(`Источник: ${getTrafficSourceLabel(project.trafficSource)}`, 14, 79);
-    doc.text(`Статус: ${getStatusLabel(project.status)}`, 14, 86);
+    doc.text(`Клиент: ${project.clientName}`, 14, 75);
+    doc.text(`Менеджер проекта: ${project.specialistName}`, 14, 82);
+    doc.text(`Источник трафика: ${getTrafficSourceLabel(project.trafficSource)}`, 14, 89);
+    doc.text(`Статус: ${getStatusLabel(project.status)}`, 14, 96);
     
     // KPI Summary
     doc.setTextColor(30, 41, 59);
     doc.setFontSize(12);
-    doc.text('СВОДКА KPI', 14, 100);
+    doc.text('СВОДКА КЛЮЧЕВЫХ ПОКАЗАТЕЛЕЙ', 14, 110);
     
     autoTable(doc, {
-      startY: 105,
-      head: [['Показатель', 'Факт', 'План', 'Выполнение']],
+      startY: 115,
+      head: [['Показатель', 'Фактическое значение', 'Плановое значение', 'Выполнение']],
       body: [
         ['Бюджет', `${project.metrics.budget.toLocaleString('ru-RU')} ₽`, `${project.planMetrics.budget.toLocaleString('ru-RU')} ₽`, `${((project.metrics.budget / project.planMetrics.budget) * 100).toFixed(1)}%`],
-        ['Лиды', project.metrics.leads.toString(), project.planMetrics.leads.toString(), `${((project.metrics.leads / project.planMetrics.leads) * 100).toFixed(1)}%`],
+        ['Количество лидов', project.metrics.leads.toString(), project.planMetrics.leads.toString(), `${((project.metrics.leads / project.planMetrics.leads) * 100).toFixed(1)}%`],
         ['Выручка', `${project.metrics.revenue.toLocaleString('ru-RU')} ₽`, `${project.planMetrics.revenue.toLocaleString('ru-RU')} ₽`, `${((project.metrics.revenue / project.planMetrics.revenue) * 100).toFixed(1)}%`],
-        ['CPL', `${project.metrics.cpl.toLocaleString('ru-RU')} ₽`, `${project.planMetrics.cpl.toLocaleString('ru-RU')} ₽`, '-'],
-        ['ROMI', `${project.metrics.romi}%`, `${project.planMetrics.romi}%`, '-'],
+        ['Стоимость лида (CPL)', `${project.metrics.cpl.toLocaleString('ru-RU')} ₽`, `${project.planMetrics.cpl.toLocaleString('ru-RU')} ₽`, '-'],
+        ['Рентабельность (ROMI)', `${project.metrics.romi}%`, `${project.planMetrics.romi}%`, '-'],
       ],
       theme: 'striped',
       headStyles: { fillColor: [30, 41, 59], textColor: 255 },
