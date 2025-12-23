@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { X, Download, Edit2, Archive, Trash2, Flame, Clock, ChevronRight, CheckCircle2, XCircle, Clock4 } from 'lucide-react';
+import { X, Download, Edit2, Archive, Trash2, Flame, Clock, ChevronRight, CheckCircle2, XCircle, Clock4, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { Project, DiaryEntry } from '@/types';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Project, DiaryEntry, ProjectMetrics } from '@/types';
 import { formatCurrency, formatNumber, getTrafficSourceLabel, getStatusLabel, mockDiaryEntries } from '@/data/mockData';
 import { cn } from '@/lib/utils';
 import { 
@@ -23,11 +25,14 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogFooter,
 } from '@/components/ui/dialog';
+import { toast } from 'sonner';
 
 interface ProjectDetailModalProps {
   project: Project;
   onClose: () => void;
+  onUpdateProject?: (updatedProject: Project) => void;
 }
 
 // Mock chart data for dynamics
@@ -71,11 +76,24 @@ const getStatusText = (status: DiaryEntry['status']) => {
   }
 };
 
-const ProjectDetailModal = ({ project, onClose }: ProjectDetailModalProps) => {
+const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetailModalProps) => {
   const [selectedEntry, setSelectedEntry] = useState<DiaryEntry | null>(null);
+  const [isEditingKPI, setIsEditingKPI] = useState(false);
+  const [editedPlanMetrics, setEditedPlanMetrics] = useState<ProjectMetrics>(project.planMetrics);
   
   // Get diary entries for this project
   const projectDiaryEntries = mockDiaryEntries.filter(entry => entry.projectId === project.id);
+
+  const handleSaveKPI = () => {
+    if (onUpdateProject) {
+      onUpdateProject({
+        ...project,
+        planMetrics: editedPlanMetrics,
+      });
+    }
+    setIsEditingKPI(false);
+    toast.success('KPI успешно обновлены');
+  };
   const getStatusVariant = (status: string) => {
     switch (status) {
       case 'ok': return 'ok';
@@ -413,7 +431,7 @@ const ProjectDetailModal = ({ project, onClose }: ProjectDetailModalProps) => {
 
           {/* Quick actions */}
           <div className="flex flex-wrap gap-3 pt-2">
-            <Button variant="outline" size="sm">
+            <Button variant="outline" size="sm" onClick={() => setIsEditingKPI(true)}>
               <Edit2 className="w-4 h-4 mr-2" />
               Редактировать KPI
             </Button>
@@ -477,6 +495,115 @@ const ProjectDetailModal = ({ project, onClose }: ProjectDetailModalProps) => {
               </div>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit KPI Modal */}
+      <Dialog open={isEditingKPI} onOpenChange={setIsEditingKPI}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Редактирование плановых KPI</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="planBudget">Плановый бюджет (₽)</Label>
+                <Input
+                  id="planBudget"
+                  type="number"
+                  value={editedPlanMetrics.budget}
+                  onChange={(e) => setEditedPlanMetrics(prev => ({ ...prev, budget: Number(e.target.value) }))}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="planLeads">Плановые лиды</Label>
+                <Input
+                  id="planLeads"
+                  type="number"
+                  value={editedPlanMetrics.leads}
+                  onChange={(e) => setEditedPlanMetrics(prev => ({ ...prev, leads: Number(e.target.value) }))}
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="planRevenue">Плановая выручка (₽)</Label>
+                <Input
+                  id="planRevenue"
+                  type="number"
+                  value={editedPlanMetrics.revenue}
+                  onChange={(e) => setEditedPlanMetrics(prev => ({ ...prev, revenue: Number(e.target.value) }))}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="planCheckins">Плановые чекины</Label>
+                <Input
+                  id="planCheckins"
+                  type="number"
+                  value={editedPlanMetrics.checkins}
+                  onChange={(e) => setEditedPlanMetrics(prev => ({ ...prev, checkins: Number(e.target.value) }))}
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="planCpl">Плановый CPL (₽)</Label>
+                <Input
+                  id="planCpl"
+                  type="number"
+                  value={editedPlanMetrics.cpl}
+                  onChange={(e) => setEditedPlanMetrics(prev => ({ ...prev, cpl: Number(e.target.value) }))}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="planRomi">Плановый ROMI (%)</Label>
+                <Input
+                  id="planRomi"
+                  type="number"
+                  value={editedPlanMetrics.romi}
+                  onChange={(e) => setEditedPlanMetrics(prev => ({ ...prev, romi: Number(e.target.value) }))}
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="planCpc">Плановый CPC (₽)</Label>
+                <Input
+                  id="planCpc"
+                  type="number"
+                  value={editedPlanMetrics.cpc}
+                  onChange={(e) => setEditedPlanMetrics(prev => ({ ...prev, cpc: Number(e.target.value) }))}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="planImpressions">Плановые показы</Label>
+                <Input
+                  id="planImpressions"
+                  type="number"
+                  value={editedPlanMetrics.impressions}
+                  onChange={(e) => setEditedPlanMetrics(prev => ({ ...prev, impressions: Number(e.target.value) }))}
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="planClicks">Плановые клики</Label>
+              <Input
+                id="planClicks"
+                type="number"
+                value={editedPlanMetrics.clicks}
+                onChange={(e) => setEditedPlanMetrics(prev => ({ ...prev, clicks: Number(e.target.value) }))}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsEditingKPI(false)}>
+              Отмена
+            </Button>
+            <Button onClick={handleSaveKPI}>
+              <Save className="w-4 h-4 mr-2" />
+              Сохранить
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
