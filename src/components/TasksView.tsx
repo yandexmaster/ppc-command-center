@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Sparkles, Plus, CheckCircle2, Circle, Clock, Star } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import AddTaskModal from './AddTaskModal';
+import { useAgencySettings } from '@/hooks/useAgencySettings';
 
 interface Task {
   id: string;
@@ -28,6 +29,7 @@ const aiSuggestions = [
 ];
 
 const TasksView = () => {
+  const { aiAssistantsEnabled } = useAgencySettings();
   const [tasks, setTasks] = useState(mockTasks);
   const [isGenerating, setIsGenerating] = useState(false);
   const [addTaskOpen, setAddTaskOpen] = useState(false);
@@ -57,7 +59,7 @@ const TasksView = () => {
 
   return (
     <>
-      <div className="grid lg:grid-cols-3 gap-6">
+      <div className={cn("grid gap-6", aiAssistantsEnabled ? "lg:grid-cols-3" : "lg:grid-cols-1")}>
         {/* Main tasks list */}
         <div className="lg:col-span-2 space-y-4">
           <div className="flex items-center justify-between">
@@ -122,56 +124,58 @@ const TasksView = () => {
         </div>
 
         {/* AI Agenda sidebar */}
-        <div className="space-y-4">
-          <div className="glass rounded-2xl p-6">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center">
-                <Sparkles className="w-5 h-5 text-primary-foreground" />
-              </div>
-              <div>
-                <h3 className="font-semibold text-foreground">AI Ассистент</h3>
-                <p className="text-sm text-muted-foreground">Повестка дня</p>
-              </div>
-            </div>
-
-            <Button 
-              onClick={handleGenerateAgenda}
-              disabled={isGenerating}
-              className="w-full mb-4"
-              variant="outline"
-            >
-              {isGenerating ? (
-                <>
-                  <div className="w-4 h-4 border-2 border-primary/30 border-t-primary rounded-full animate-spin mr-2" />
-                  Генерация...
-                </>
-              ) : (
-                <>
-                  <Sparkles className="w-4 h-4 mr-2" />
-                  Сгенерировать повестку
-                </>
-              )}
-            </Button>
-
-            <div className="space-y-3">
-              {aiSuggestions.map((suggestion, index) => (
-                <div
-                  key={index}
-                  className="p-3 rounded-lg bg-muted/50 border border-border/50 hover:border-primary/30 transition-colors cursor-pointer"
-                >
-                  <div className="flex items-start gap-2">
-                    <Star className={cn("w-4 h-4 mt-0.5 shrink-0", getPriorityColor(suggestion.priority))} />
-                    <p className="text-sm text-foreground">{suggestion.title}</p>
-                  </div>
+        {aiAssistantsEnabled && (
+          <div className="space-y-4">
+            <div className="glass rounded-2xl p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center">
+                  <Sparkles className="w-5 h-5 text-primary-foreground" />
                 </div>
-              ))}
-            </div>
+                <div>
+                  <h3 className="font-semibold text-foreground">AI Ассистент</h3>
+                  <p className="text-sm text-muted-foreground">Повестка дня</p>
+                </div>
+              </div>
 
-            <Button variant="ghost" className="w-full mt-4 text-muted-foreground">
-              Отправить в Telegram
-            </Button>
+              <Button 
+                onClick={handleGenerateAgenda}
+                disabled={isGenerating}
+                className="w-full mb-4"
+                variant="outline"
+              >
+                {isGenerating ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-primary/30 border-t-primary rounded-full animate-spin mr-2" />
+                    Генерация...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-4 h-4 mr-2" />
+                    Сгенерировать повестку
+                  </>
+                )}
+              </Button>
+
+              <div className="space-y-3">
+                {aiSuggestions.map((suggestion, index) => (
+                  <div
+                    key={index}
+                    className="p-3 rounded-lg bg-muted/50 border border-border/50 hover:border-primary/30 transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-start gap-2">
+                      <Star className={cn("w-4 h-4 mt-0.5 shrink-0", getPriorityColor(suggestion.priority))} />
+                      <p className="text-sm text-foreground">{suggestion.title}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <Button variant="ghost" className="w-full mt-4 text-muted-foreground">
+                Отправить в Telegram
+              </Button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       <AddTaskModal 
