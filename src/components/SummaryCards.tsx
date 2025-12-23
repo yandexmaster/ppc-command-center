@@ -1,0 +1,128 @@
+import { TrendingUp, TrendingDown, DollarSign, Calendar, Target, AlertTriangle } from 'lucide-react';
+import { formatCurrency, formatPercent, mockProjects } from '@/data/mockData';
+import { cn } from '@/lib/utils';
+
+const SummaryCards = () => {
+  // Calculate summary metrics
+  const totalSpend = mockProjects.reduce((sum, p) => sum + p.metrics.budget, 0);
+  const totalPlanSpend = mockProjects.reduce((sum, p) => sum + p.planMetrics.budget, 0);
+  const spendPercent = (totalSpend / totalPlanSpend) * 100;
+
+  // Yesterday's spend (mock)
+  const yesterdaySpend = 45600;
+  const dayBeforeSpend = 42300;
+  const yesterdayChange = ((yesterdaySpend - dayBeforeSpend) / dayBeforeSpend) * 100;
+
+  // Today's plan
+  const daysInMonth = 31;
+  const currentDay = 15;
+  const remainingDays = daysInMonth - currentDay;
+  const remainingBudget = totalPlanSpend - totalSpend;
+  const dailyPlan = remainingBudget / remainingDays;
+
+  // Urgent projects
+  const urgentCount = mockProjects.filter(p => p.status === 'urgent').length;
+
+  const cards = [
+    {
+      title: 'Расход',
+      value: formatCurrency(totalSpend),
+      subtitle: `${spendPercent.toFixed(1)}% от плана`,
+      change: spendPercent - 100,
+      icon: DollarSign,
+      gradient: 'from-primary to-chart-5',
+      trend: spendPercent >= 100 ? 'up' : 'neutral',
+    },
+    {
+      title: 'Вчера',
+      value: formatCurrency(yesterdaySpend),
+      subtitle: 'vs позавчера',
+      change: yesterdayChange,
+      icon: Calendar,
+      gradient: 'from-chart-2 to-emerald-400',
+      trend: yesterdayChange > 0 ? 'up' : 'down',
+    },
+    {
+      title: 'План на сегодня',
+      value: formatCurrency(dailyPlan),
+      subtitle: `Осталось ${remainingDays} дней`,
+      icon: Target,
+      gradient: 'from-amber-500 to-orange-400',
+    },
+    {
+      title: 'Требуют внимания',
+      value: urgentCount.toString(),
+      subtitle: 'проектов в статусе "Срочно"',
+      icon: AlertTriangle,
+      gradient: 'from-destructive to-rose-400',
+      isAlert: urgentCount > 0,
+    },
+  ];
+
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {cards.map((card, index) => {
+        const Icon = card.icon;
+        
+        return (
+          <div
+            key={card.title}
+            className={cn(
+              "glass rounded-2xl p-5 relative overflow-hidden group transition-all duration-300 hover:scale-[1.02] animate-slide-up",
+              card.isAlert && "border-destructive/50"
+            )}
+            style={{ animationDelay: `${index * 100}ms` }}
+          >
+            {/* Background gradient */}
+            <div className={cn(
+              "absolute top-0 right-0 w-32 h-32 rounded-full blur-3xl opacity-20 group-hover:opacity-30 transition-opacity",
+              `bg-gradient-to-br ${card.gradient}`
+            )} />
+
+            <div className="relative">
+              {/* Header */}
+              <div className="flex items-start justify-between mb-3">
+                <div className={cn(
+                  "w-10 h-10 rounded-xl flex items-center justify-center",
+                  `bg-gradient-to-br ${card.gradient}`
+                )}>
+                  <Icon className="w-5 h-5 text-foreground" />
+                </div>
+                
+                {card.change !== undefined && (
+                  <div className={cn(
+                    "flex items-center gap-1 text-sm font-medium",
+                    card.change > 0 ? "text-success" : card.change < 0 ? "text-destructive" : "text-muted-foreground"
+                  )}>
+                    {card.change > 0 ? (
+                      <TrendingUp className="w-4 h-4" />
+                    ) : card.change < 0 ? (
+                      <TrendingDown className="w-4 h-4" />
+                    ) : null}
+                    {formatPercent(card.change)}
+                  </div>
+                )}
+              </div>
+
+              {/* Value */}
+              <div className="mb-1">
+                <span className={cn(
+                  "text-2xl font-bold text-foreground",
+                  card.isAlert && "text-destructive"
+                )}>
+                  {card.value}
+                </span>
+              </div>
+
+              {/* Title and subtitle */}
+              <p className="text-sm font-medium text-foreground mb-0.5">{card.title}</p>
+              <p className="text-xs text-muted-foreground">{card.subtitle}</p>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
+export default SummaryCards;
