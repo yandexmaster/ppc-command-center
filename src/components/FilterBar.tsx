@@ -8,13 +8,28 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
-const FilterBar = () => {
+export interface Filters {
+  period: string;
+  specialist: string;
+  source: string;
+}
+
+interface FilterBarProps {
+  filters: Filters;
+  onFiltersChange: (filters: Filters) => void;
+}
+
+const FilterBar = ({ filters, onFiltersChange }: FilterBarProps) => {
+  const handleChange = (key: keyof Filters, value: string) => {
+    onFiltersChange({ ...filters, [key]: value });
+  };
+
   return (
     <div className="flex flex-wrap items-center gap-3 animate-fade-in">
       {/* Period filter */}
       <div className="flex items-center gap-2 glass rounded-lg px-3 py-2">
         <Calendar className="w-4 h-4 text-muted-foreground" />
-        <Select defaultValue="30">
+        <Select value={filters.period} onValueChange={(v) => handleChange('period', v)}>
           <SelectTrigger className="w-[140px] border-0 bg-transparent h-auto p-0 focus:ring-0">
             <SelectValue placeholder="Период" />
           </SelectTrigger>
@@ -30,7 +45,7 @@ const FilterBar = () => {
       {/* Specialist filter */}
       <div className="flex items-center gap-2 glass rounded-lg px-3 py-2">
         <Users className="w-4 h-4 text-muted-foreground" />
-        <Select defaultValue="all">
+        <Select value={filters.specialist} onValueChange={(v) => handleChange('specialist', v)}>
           <SelectTrigger className="w-[160px] border-0 bg-transparent h-auto p-0 focus:ring-0">
             <SelectValue placeholder="Специалист" />
           </SelectTrigger>
@@ -46,7 +61,7 @@ const FilterBar = () => {
       {/* Source filter */}
       <div className="flex items-center gap-2 glass rounded-lg px-3 py-2">
         <Globe className="w-4 h-4 text-muted-foreground" />
-        <Select defaultValue="all">
+        <Select value={filters.source} onValueChange={(v) => handleChange('source', v)}>
           <SelectTrigger className="w-[140px] border-0 bg-transparent h-auto p-0 focus:ring-0">
             <SelectValue placeholder="Источник" />
           </SelectTrigger>

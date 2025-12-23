@@ -1,12 +1,30 @@
+import { useMemo } from 'react';
 import { TrendingUp, TrendingDown, DollarSign, Calendar, Target, AlertTriangle } from 'lucide-react';
 import { formatCurrency, formatPercent, mockProjects } from '@/data/mockData';
 import { cn } from '@/lib/utils';
+import { Filters } from './FilterBar';
 
-const SummaryCards = () => {
+interface SummaryCardsProps {
+  filters: Filters;
+}
+
+const SummaryCards = ({ filters }: SummaryCardsProps) => {
+  const filteredProjects = useMemo(() => {
+    return mockProjects.filter((project) => {
+      if (filters.specialist !== 'all' && project.specialistId !== filters.specialist) {
+        return false;
+      }
+      if (filters.source !== 'all' && project.trafficSource !== filters.source) {
+        return false;
+      }
+      return true;
+    });
+  }, [filters]);
+
   // Calculate summary metrics
-  const totalSpend = mockProjects.reduce((sum, p) => sum + p.metrics.budget, 0);
-  const totalPlanSpend = mockProjects.reduce((sum, p) => sum + p.planMetrics.budget, 0);
-  const spendPercent = (totalSpend / totalPlanSpend) * 100;
+  const totalSpend = filteredProjects.reduce((sum, p) => sum + p.metrics.budget, 0);
+  const totalPlanSpend = filteredProjects.reduce((sum, p) => sum + p.planMetrics.budget, 0);
+  const spendPercent = totalPlanSpend > 0 ? (totalSpend / totalPlanSpend) * 100 : 0;
 
   // Yesterday's spend (mock)
   const yesterdaySpend = 45600;
@@ -18,10 +36,10 @@ const SummaryCards = () => {
   const currentDay = 15;
   const remainingDays = daysInMonth - currentDay;
   const remainingBudget = totalPlanSpend - totalSpend;
-  const dailyPlan = remainingBudget / remainingDays;
+  const dailyPlan = remainingDays > 0 ? remainingBudget / remainingDays : 0;
 
   // Urgent projects
-  const urgentCount = mockProjects.filter(p => p.status === 'urgent').length;
+  const urgentCount = filteredProjects.filter(p => p.status === 'urgent').length;
 
   const cards = [
     {
