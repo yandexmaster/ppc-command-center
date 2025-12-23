@@ -17,6 +17,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { useAgencySettings } from '@/hooks/useAgencySettings';
 import { getPdfText, transliterateToLatin } from '@/lib/roboto-font';
+import { loadRobotoFont } from '@/lib/pdf-fonts';
 import { 
   BarChart, 
   Bar, 
@@ -141,6 +142,16 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
     
+    // Load Roboto font for Cyrillic support
+    const fontLoaded = await loadRobotoFont(doc);
+    const useRussian = reportLanguage === 'ru' && fontLoaded;
+    
+    // Helper to format text based on language
+    const formatText = (text: string) => {
+      if (useRussian) return text;
+      return transliterateToLatin(text);
+    };
+    
     // Header with agency name
     doc.setFillColor(30, 41, 59);
     doc.rect(0, 0, pageWidth, 50, 'F');
@@ -180,12 +191,12 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
     
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(12);
-    doc.text(transliterateToLatin(agencyName).toUpperCase(), 14, 15);
+    doc.text(formatText(agencyName).toUpperCase(), 14, 15);
     
     doc.setFontSize(18);
     doc.text(pdfText.agencyReport, 14, 30);
     doc.setFontSize(14);
-    doc.text(transliterateToLatin(project.name), 14, 42);
+    doc.text(formatText(project.name), 14, 42);
     
     // Date range
     doc.setTextColor(200, 200, 200);
@@ -202,8 +213,8 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
     
     doc.setFontSize(10);
     doc.setTextColor(71, 85, 105);
-    doc.text(`${pdfText.client}: ${transliterateToLatin(project.clientName)}`, 14, 75);
-    doc.text(`${pdfText.projectManager}: ${transliterateToLatin(project.specialistName)}`, 14, 82);
+    doc.text(`${pdfText.client}: ${formatText(project.clientName)}`, 14, 75);
+    doc.text(`${pdfText.projectManager}: ${formatText(project.specialistName)}`, 14, 82);
     doc.text(`${pdfText.trafficSource}: ${project.trafficSource}`, 14, 89);
     doc.text(`${pdfText.status}: ${project.status}`, 14, 96);
     
@@ -216,15 +227,15 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
       startY: 115,
       head: [[pdfText.metric, pdfText.actual, pdfText.plan, pdfText.completion]],
       body: [
-        [pdfText.budget, `${project.metrics.budget.toLocaleString('ru-RU')} RUB`, `${project.planMetrics.budget.toLocaleString('ru-RU')} RUB`, `${((project.metrics.budget / project.planMetrics.budget) * 100).toFixed(1)}%`],
+        [pdfText.budget, `${project.metrics.budget.toLocaleString('ru-RU')} ${pdfText.currency}`, `${project.planMetrics.budget.toLocaleString('ru-RU')} ${pdfText.currency}`, `${((project.metrics.budget / project.planMetrics.budget) * 100).toFixed(1)}%`],
         [pdfText.leads, project.metrics.leads.toString(), project.planMetrics.leads.toString(), `${((project.metrics.leads / project.planMetrics.leads) * 100).toFixed(1)}%`],
-        [pdfText.revenue, `${project.metrics.revenue.toLocaleString('ru-RU')} RUB`, `${project.planMetrics.revenue.toLocaleString('ru-RU')} RUB`, `${((project.metrics.revenue / project.planMetrics.revenue) * 100).toFixed(1)}%`],
-        [pdfText.cpl, `${project.metrics.cpl.toLocaleString('ru-RU')} RUB`, `${project.planMetrics.cpl.toLocaleString('ru-RU')} RUB`, '-'],
+        [pdfText.revenue, `${project.metrics.revenue.toLocaleString('ru-RU')} ${pdfText.currency}`, `${project.planMetrics.revenue.toLocaleString('ru-RU')} ${pdfText.currency}`, `${((project.metrics.revenue / project.planMetrics.revenue) * 100).toFixed(1)}%`],
+        [pdfText.cpl, `${project.metrics.cpl.toLocaleString('ru-RU')} ${pdfText.currency}`, `${project.planMetrics.cpl.toLocaleString('ru-RU')} ${pdfText.currency}`, '-'],
         [pdfText.romi, `${project.metrics.romi}%`, `${project.planMetrics.romi}%`, '-'],
       ],
       theme: 'striped',
-      headStyles: { fillColor: [30, 41, 59], textColor: 255 },
-      styles: { fontSize: 9, cellPadding: 4 },
+      headStyles: { fillColor: [30, 41, 59], textColor: 255, font: useRussian ? 'Roboto' : 'helvetica' },
+      styles: { fontSize: 9, cellPadding: 4, font: useRussian ? 'Roboto' : 'helvetica' },
     });
     
     // Visual bar chart for Budget vs Revenue
@@ -244,7 +255,7 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
     doc.setFillColor(59, 130, 246);
     const budgetWidth = (project.metrics.budget / maxValue) * barMaxWidth;
     doc.rect(60, currentY, budgetWidth, 8, 'F');
-    doc.text(`${project.metrics.budget.toLocaleString('ru-RU')} RUB`, 65 + budgetWidth, currentY + 6);
+    doc.text(`${project.metrics.budget.toLocaleString('ru-RU')} ${pdfText.currency}`, 65 + budgetWidth, currentY + 6);
     currentY += 12;
     
     // Plan budget bar
@@ -252,7 +263,7 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
     doc.setFillColor(148, 163, 184);
     const planBudgetWidth = (project.planMetrics.budget / maxValue) * barMaxWidth;
     doc.rect(60, currentY, planBudgetWidth, 8, 'F');
-    doc.text(`${project.planMetrics.budget.toLocaleString('ru-RU')} RUB`, 65 + planBudgetWidth, currentY + 6);
+    doc.text(`${project.planMetrics.budget.toLocaleString('ru-RU')} ${pdfText.currency}`, 65 + planBudgetWidth, currentY + 6);
     currentY += 12;
     
     // Revenue bar
@@ -260,7 +271,7 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
     doc.setFillColor(34, 197, 94);
     const revenueWidth = (project.metrics.revenue / maxValue) * barMaxWidth;
     doc.rect(60, currentY, Math.min(revenueWidth, barMaxWidth), 8, 'F');
-    doc.text(`${project.metrics.revenue.toLocaleString('ru-RU')} RUB`, 65 + Math.min(revenueWidth, barMaxWidth), currentY + 6);
+    doc.text(`${project.metrics.revenue.toLocaleString('ru-RU')} ${pdfText.currency}`, 65 + Math.min(revenueWidth, barMaxWidth), currentY + 6);
     currentY += 20;
     
     // Execution progress
@@ -302,15 +313,15 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
       head: [[pdfText.date, pdfText.spend, pdfText.impressions, pdfText.clicks, pdfText.leads, pdfText.revenue]],
       body: dailyData.map(day => [
         day.date,
-        `${day.spend.toLocaleString('ru-RU')} RUB`,
+        `${day.spend.toLocaleString('ru-RU')} ${pdfText.currency}`,
         day.impressions.toLocaleString('ru-RU'),
         day.clicks.toLocaleString('ru-RU'),
         day.leads.toString(),
-        `${day.revenue.toLocaleString('ru-RU')} RUB`,
+        `${day.revenue.toLocaleString('ru-RU')} ${pdfText.currency}`,
       ]),
       theme: 'striped',
-      headStyles: { fillColor: [30, 41, 59], textColor: 255 },
-      styles: { fontSize: 8, cellPadding: 3 },
+      headStyles: { fillColor: [30, 41, 59], textColor: 255, font: useRussian ? 'Roboto' : 'helvetica' },
+      styles: { fontSize: 8, cellPadding: 3, font: useRussian ? 'Roboto' : 'helvetica' },
     });
     
     // Mini sparkline chart using rectangles
