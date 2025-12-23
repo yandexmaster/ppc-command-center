@@ -147,6 +147,7 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
   };
 
   const handleDownloadReport = async () => {
+    try {
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
@@ -178,27 +179,38 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
       try {
         const img = new Image();
         img.crossOrigin = 'anonymous';
-        await new Promise<void>((resolve, reject) => {
+        await new Promise<void>((resolve) => {
+          const timeout = setTimeout(() => resolve(), 1500);
+
           img.onload = () => {
-            // Calculate logo dimensions (max height 25, maintain aspect ratio)
-            const maxHeight = 25;
-            const maxWidth = 40;
-            let width = img.width;
-            let height = img.height;
-            
-            if (height > maxHeight) {
-              width = (maxHeight / height) * width;
-              height = maxHeight;
+            try {
+              // Calculate logo dimensions (max height 25, maintain aspect ratio)
+              const maxHeight = 25;
+              const maxWidth = 40;
+              let width = img.width;
+              let height = img.height;
+
+              if (height > maxHeight) {
+                width = (maxHeight / height) * width;
+                height = maxHeight;
+              }
+              if (width > maxWidth) {
+                height = (maxWidth / width) * height;
+                width = maxWidth;
+              }
+
+              doc.addImage(img, 'PNG', pageWidth - width - 14, 10, width, height);
+            } catch (err) {
+              console.warn('Error adding logo to PDF:', err);
+            } finally {
+              clearTimeout(timeout);
+              resolve();
             }
-            if (width > maxWidth) {
-              height = (maxWidth / width) * height;
-              width = maxWidth;
-            }
-            
-            doc.addImage(img, 'PNG', pageWidth - width - 14, 10, width, height);
-            resolve();
           };
-          img.onerror = () => resolve(); // Continue without logo on error
+          img.onerror = () => {
+            clearTimeout(timeout);
+            resolve(); // Continue without logo on error
+          };
           img.src = logoUrl;
         });
       } catch (e) {
@@ -275,6 +287,13 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
       theme: 'striped',
       headStyles: { fillColor: [30, 41, 59], textColor: 255, font: fontLoaded ? 'Roboto' : 'helvetica' },
       styles: { fontSize: 9, cellPadding: 4, font: fontLoaded ? 'Roboto' : 'helvetica' },
+      didParseCell: (data) => {
+        if (!fontLoaded) return;
+        const txt = Array.isArray(data.cell.text)
+          ? data.cell.text.join(' ')
+          : String(data.cell.text ?? '');
+        if (/\d/.test(txt)) data.cell.styles.font = 'helvetica';
+      },
     });
     
     // Visual bar chart for Budget vs Revenue
@@ -361,6 +380,13 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
       theme: 'striped',
       headStyles: { fillColor: [30, 41, 59], textColor: 255, font: fontLoaded ? 'Roboto' : 'helvetica' },
       styles: { fontSize: 8, cellPadding: 3, font: fontLoaded ? 'Roboto' : 'helvetica' },
+      didParseCell: (data) => {
+        if (!fontLoaded) return;
+        const txt = Array.isArray(data.cell.text)
+          ? data.cell.text.join(' ')
+          : String(data.cell.text ?? '');
+        if (/\d/.test(txt)) data.cell.styles.font = 'helvetica';
+      },
     });
     
     // Mini sparkline chart using rectangles
@@ -396,8 +422,17 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
       );
     }
     
-    doc.save(`report_${project.name.replace(/\s+/g, '_')}_${format(new Date(), 'yyyy-MM-dd')}.pdf`);
-    toast.success(reportLanguage === 'ru' ? 'PDF otchet skachan' : 'PDF report downloaded');
+    const safeProjectForFile = transliterateToLatin(project.name)
+      .replace(/[^a-zA-Z0-9_-]+/g, '_')
+      .replace(/_+/g, '_')
+      .replace(/^_|_$/g, '') || 'project';
+
+    doc.save(`report_${safeProjectForFile}_${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+    toast.success(reportLanguage === 'ru' ? 'Отчёт скачан' : 'PDF report downloaded');
+    } catch (error) {
+      console.error('PDF report generation failed:', error);
+      toast.error(reportLanguage === 'ru' ? 'Не удалось скачать отчёт' : 'Failed to download report');
+    }
   };
 
   const getStatusVariant = (status: string) => {

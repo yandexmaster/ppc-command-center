@@ -1,8 +1,8 @@
 // Helper to load and add a Cyrillic-capable font to jsPDF.
-// Fonts are served from /public/fonts to avoid CORS issues and format mismatches.
-// Note: some "cyrillic-only" subsets do NOT include Latin digits. Use full Roboto TTFs.
+// Fonts are served from /public/fonts to avoid CORS issues.
 
-const FONT_VERSION = 'roboto-full-hinted-v1';
+// Bump this to force-refresh browser cache when updating font files.
+const FONT_VERSION = 'roboto-full-hinted-v2';
 
 let cachedRegular: string | null = null;
 let cachedBold: string | null = null;
@@ -10,7 +10,7 @@ let cachedVersion: string | null = null;
 
 export const loadRobotoFont = async (doc: any): Promise<boolean> => {
   try {
-    // Invalidate cache if we change font assets/version (helps when only public/ assets change)
+    // Invalidate cache if we change font assets/version
     if (cachedVersion !== FONT_VERSION) {
       cachedVersion = FONT_VERSION;
       cachedRegular = null;
@@ -21,10 +21,10 @@ export const loadRobotoFont = async (doc: any): Promise<boolean> => {
     const boldUrl = `/fonts/Roboto-Bold.ttf?v=${FONT_VERSION}`;
 
     // Load + cache base64
-    if (!cachedRegular) cachedRegular = await fetchAsBase64(regularUrl);
+    if (!cachedRegular) cachedRegular = await fetchAsBase64Ttf(regularUrl);
     if (!cachedBold) {
       try {
-        cachedBold = await fetchAsBase64(boldUrl);
+        cachedBold = await fetchAsBase64Ttf(boldUrl);
       } catch {
         // Fallback: reuse regular font for bold if bold file can't be loaded
         cachedBold = cachedRegular;
@@ -46,10 +46,25 @@ export const loadRobotoFont = async (doc: any): Promise<boolean> => {
   }
 };
 
-async function fetchAsBase64(url: string): Promise<string> {
-  const res = await fetch(url);
+async function fetchAsBase64Ttf(url: string): Promise<string> {
+  const res = await fetch(url, { cache: 'no-store' });
   if (!res.ok) throw new Error(`Failed to fetch font: ${url}`);
+
+  const ct = res.headers.get('content-type') || '';
+  // If routing fallback returns index.html, content-type will be text/html.
+  if (ct.includes('text/html')) throw new Error(`Font URL returned HTML instead of TTF: ${url}`);
+
   const buf = await res.arrayBuffer();
+
+  // Validate TTF/OTF signatures
+  const sig = new DataView(buf).getUint32(0, false);
+  const isTtf = sig === 0x00010000; // TrueType
+  const isOtf = sig === 0x4f54544f; // 'OTTO'
+  const isTrue = sig === 0x74727565; // 'true'
+  if (!isTtf && !isOtf && !isTrue) {
+    throw new Error(`Invalid font signature for ${url}: 0x${sig.toString(16)}`);
+  }
+
   return arrayBufferToBase64(buf);
 }
 
