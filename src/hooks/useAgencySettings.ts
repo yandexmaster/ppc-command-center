@@ -4,11 +4,13 @@ import { toast } from 'sonner';
 
 interface AgencySettings {
   aiAssistantsEnabled: boolean;
+  agencyName: string;
 }
 
 export const useAgencySettings = () => {
   const [settings, setSettings] = useState<AgencySettings>({
     aiAssistantsEnabled: true,
+    agencyName: 'Рекламное агентство',
   });
   const [loading, setLoading] = useState(true);
   const previousAiEnabled = useRef<boolean | null>(null);
@@ -25,7 +27,7 @@ export const useAgencySettings = () => {
 
       const { data } = await supabase
         .from('agency_settings')
-        .select('ai_assistants_enabled')
+        .select('ai_assistants_enabled, agency_name')
         .limit(1)
         .maybeSingle();
 
@@ -50,6 +52,7 @@ export const useAgencySettings = () => {
         
         setSettings({
           aiAssistantsEnabled: newValue,
+          agencyName: data.agency_name || 'Рекламное агентство',
         });
       }
     } catch (error) {
@@ -73,7 +76,7 @@ export const useAgencySettings = () => {
           table: 'agency_settings',
         },
         (payload) => {
-          const newData = payload.new as { ai_assistants_enabled: boolean };
+          const newData = payload.new as { ai_assistants_enabled: boolean; agency_name: string };
           const newValue = newData.ai_assistants_enabled;
           
           // Show notification when value changes via realtime
@@ -93,6 +96,7 @@ export const useAgencySettings = () => {
           
           setSettings({
             aiAssistantsEnabled: newValue,
+            agencyName: newData.agency_name || 'Рекламное агентство',
           });
         }
       )
@@ -105,6 +109,7 @@ export const useAgencySettings = () => {
 
   return {
     aiAssistantsEnabled: settings.aiAssistantsEnabled,
+    agencyName: settings.agencyName,
     loading,
     refetch: fetchSettings,
   };

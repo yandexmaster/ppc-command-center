@@ -16,18 +16,21 @@ export type Database = {
     Tables: {
       agency_settings: {
         Row: {
+          agency_name: string | null
           ai_assistants_enabled: boolean
           created_at: string
           id: string
           updated_at: string
         }
         Insert: {
+          agency_name?: string | null
           ai_assistants_enabled?: boolean
           created_at?: string
           id?: string
           updated_at?: string
         }
         Update: {
+          agency_name?: string | null
           ai_assistants_enabled?: boolean
           created_at?: string
           id?: string
