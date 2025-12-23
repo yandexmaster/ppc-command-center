@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -31,14 +31,34 @@ interface AddEventModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onAdd: (event: Event) => void;
+  onUpdate?: (event: Event) => void;
+  editingEvent?: Event | null;
 }
 
-const AddEventModal = ({ open, onOpenChange, onAdd }: AddEventModalProps) => {
+const AddEventModal = ({ open, onOpenChange, onAdd, onUpdate, editingEvent }: AddEventModalProps) => {
   const [title, setTitle] = useState('');
   const [time, setTime] = useState('');
   const [duration, setDuration] = useState('30мин');
   const [type, setType] = useState<'meeting' | 'client' | 'review' | 'training'>('meeting');
   const [participants, setParticipants] = useState('1');
+
+  const isEditing = !!editingEvent;
+
+  useEffect(() => {
+    if (editingEvent) {
+      setTitle(editingEvent.title);
+      setTime(editingEvent.time);
+      setDuration(editingEvent.duration);
+      setType(editingEvent.type);
+      setParticipants(editingEvent.participants.toString());
+    } else {
+      setTitle('');
+      setTime('');
+      setDuration('30мин');
+      setType('meeting');
+      setParticipants('1');
+    }
+  }, [editingEvent, open]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,8 +72,8 @@ const AddEventModal = ({ open, onOpenChange, onAdd }: AddEventModalProps) => {
       return;
     }
 
-    const newEvent: Event = {
-      id: Date.now().toString(),
+    const eventData: Event = {
+      id: editingEvent?.id || Date.now().toString(),
       title: title.trim(),
       time,
       duration,
@@ -61,8 +81,13 @@ const AddEventModal = ({ open, onOpenChange, onAdd }: AddEventModalProps) => {
       participants: parseInt(participants) || 1,
     };
 
-    onAdd(newEvent);
-    toast.success('Событие добавлено');
+    if (isEditing && onUpdate) {
+      onUpdate(eventData);
+      toast.success('Событие обновлено');
+    } else {
+      onAdd(eventData);
+      toast.success('Событие добавлено');
+    }
 
     // Reset
     setTitle('');
@@ -77,9 +102,9 @@ const AddEventModal = ({ open, onOpenChange, onAdd }: AddEventModalProps) => {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px] glass">
         <DialogHeader>
-          <DialogTitle>Новое событие</DialogTitle>
+          <DialogTitle>{isEditing ? 'Редактировать событие' : 'Новое событие'}</DialogTitle>
           <DialogDescription>
-            Добавьте событие в календарь
+            {isEditing ? 'Измените данные события' : 'Добавьте событие в календарь'}
           </DialogDescription>
         </DialogHeader>
 
@@ -153,7 +178,7 @@ const AddEventModal = ({ open, onOpenChange, onAdd }: AddEventModalProps) => {
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Отмена
             </Button>
-            <Button type="submit">Добавить</Button>
+            <Button type="submit">{isEditing ? 'Сохранить' : 'Добавить'}</Button>
           </div>
         </form>
       </DialogContent>

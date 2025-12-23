@@ -1,9 +1,20 @@
 import { useState } from 'react';
-import { Calendar, Clock, Video, Users } from 'lucide-react';
+import { Calendar, Clock, Video, Users, Pencil, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import AddEventModal from './AddEventModal';
+import { toast } from 'sonner';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 interface Event {
   id: string;
@@ -30,9 +41,41 @@ const upcomingDates = [
 const CalendarView = () => {
   const [events, setEvents] = useState<Event[]>(mockEvents);
   const [addEventOpen, setAddEventOpen] = useState(false);
+  const [editingEvent, setEditingEvent] = useState<Event | null>(null);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [eventToDelete, setEventToDelete] = useState<Event | null>(null);
 
   const addEvent = (event: Event) => {
     setEvents([...events, event].sort((a, b) => a.time.localeCompare(b.time)));
+  };
+
+  const updateEvent = (updatedEvent: Event) => {
+    setEvents(events.map(e => e.id === updatedEvent.id ? updatedEvent : e).sort((a, b) => a.time.localeCompare(b.time)));
+    setEditingEvent(null);
+  };
+
+  const deleteEvent = (event: Event) => {
+    setEvents(events.filter(e => e.id !== event.id));
+    toast.success('Событие удалено');
+    setDeleteDialogOpen(false);
+    setEventToDelete(null);
+  };
+
+  const handleEdit = (event: Event) => {
+    setEditingEvent(event);
+    setAddEventOpen(true);
+  };
+
+  const handleDeleteClick = (event: Event) => {
+    setEventToDelete(event);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleModalClose = (open: boolean) => {
+    setAddEventOpen(open);
+    if (!open) {
+      setEditingEvent(null);
+    }
   };
 
   const getEventColor = (type: string) => {
@@ -85,9 +128,17 @@ const CalendarView = () => {
                       </div>
                     </div>
                   </div>
-                  <Button variant="ghost" size="sm">
-                    <Video className="w-4 h-4" />
-                  </Button>
+                  <div className="flex items-center gap-1">
+                    <Button variant="ghost" size="sm" onClick={() => handleEdit(event)}>
+                      <Pencil className="w-4 h-4" />
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={() => handleDeleteClick(event)}>
+                      <Trash2 className="w-4 h-4 text-destructive" />
+                    </Button>
+                    <Button variant="ghost" size="sm">
+                      <Video className="w-4 h-4" />
+                    </Button>
+                  </div>
                 </div>
               </div>
             ))}
@@ -141,9 +192,28 @@ const CalendarView = () => {
 
       <AddEventModal 
         open={addEventOpen} 
-        onOpenChange={setAddEventOpen}
+        onOpenChange={handleModalClose}
         onAdd={addEvent}
+        onUpdate={updateEvent}
+        editingEvent={editingEvent}
       />
+
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Удалить событие?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Вы уверены, что хотите удалить "{eventToDelete?.title}"? Это действие нельзя отменить.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Отмена</AlertDialogCancel>
+            <AlertDialogAction onClick={() => eventToDelete && deleteEvent(eventToDelete)}>
+              Удалить
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 };
