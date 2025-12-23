@@ -1,0 +1,164 @@
+import { useState } from 'react';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { toast } from 'sonner';
+
+interface Event {
+  id: string;
+  title: string;
+  time: string;
+  duration: string;
+  type: 'meeting' | 'client' | 'review' | 'training';
+  participants: number;
+}
+
+interface AddEventModalProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onAdd: (event: Event) => void;
+}
+
+const AddEventModal = ({ open, onOpenChange, onAdd }: AddEventModalProps) => {
+  const [title, setTitle] = useState('');
+  const [time, setTime] = useState('');
+  const [duration, setDuration] = useState('30мин');
+  const [type, setType] = useState<'meeting' | 'client' | 'review' | 'training'>('meeting');
+  const [participants, setParticipants] = useState('1');
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!title.trim()) {
+      toast.error('Введите название события');
+      return;
+    }
+    if (!time) {
+      toast.error('Укажите время');
+      return;
+    }
+
+    const newEvent: Event = {
+      id: Date.now().toString(),
+      title: title.trim(),
+      time,
+      duration,
+      type,
+      participants: parseInt(participants) || 1,
+    };
+
+    onAdd(newEvent);
+    toast.success('Событие добавлено');
+
+    // Reset
+    setTitle('');
+    setTime('');
+    setDuration('30мин');
+    setType('meeting');
+    setParticipants('1');
+    onOpenChange(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[425px] glass">
+        <DialogHeader>
+          <DialogTitle>Новое событие</DialogTitle>
+          <DialogDescription>
+            Добавьте событие в календарь
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit} className="space-y-4 py-4">
+          <div className="space-y-2">
+            <Label htmlFor="title">Название *</Label>
+            <Input
+              id="title"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Название события"
+              maxLength={100}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="time">Время *</Label>
+              <Input
+                id="time"
+                type="time"
+                value={time}
+                onChange={(e) => setTime(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Длительность</Label>
+              <Select value={duration} onValueChange={setDuration}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="15мин">15 минут</SelectItem>
+                  <SelectItem value="30мин">30 минут</SelectItem>
+                  <SelectItem value="1ч">1 час</SelectItem>
+                  <SelectItem value="2ч">2 часа</SelectItem>
+                  <SelectItem value="3ч">3 часа</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Тип события</Label>
+            <Select value={type} onValueChange={(v) => setType(v as any)}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="meeting">Встреча</SelectItem>
+                <SelectItem value="client">С клиентом</SelectItem>
+                <SelectItem value="review">Ревью</SelectItem>
+                <SelectItem value="training">Обучение</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="participants">Участники</Label>
+            <Input
+              id="participants"
+              type="number"
+              min="1"
+              max="100"
+              value={participants}
+              onChange={(e) => setParticipants(e.target.value)}
+            />
+          </div>
+
+          <div className="flex justify-end gap-3 pt-4">
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              Отмена
+            </Button>
+            <Button type="submit">Добавить</Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+export default AddEventModal;

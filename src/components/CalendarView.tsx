@@ -1,9 +1,20 @@
+import { useState } from 'react';
 import { Calendar, Clock, Video, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import AddEventModal from './AddEventModal';
 
-const events = [
+interface Event {
+  id: string;
+  title: string;
+  time: string;
+  duration: string;
+  type: 'meeting' | 'client' | 'review' | 'training';
+  participants: number;
+}
+
+const mockEvents: Event[] = [
   { id: '1', title: 'Планерка команды', time: '09:00', duration: '1ч', type: 'meeting', participants: 5 },
   { id: '2', title: 'Созвон с ООО Автомир', time: '11:00', duration: '30мин', type: 'client', participants: 2 },
   { id: '3', title: 'Разбор метрик недели', time: '14:00', duration: '2ч', type: 'review', participants: 3 },
@@ -17,6 +28,13 @@ const upcomingDates = [
 ];
 
 const CalendarView = () => {
+  const [events, setEvents] = useState<Event[]>(mockEvents);
+  const [addEventOpen, setAddEventOpen] = useState(false);
+
+  const addEvent = (event: Event) => {
+    setEvents([...events, event].sort((a, b) => a.time.localeCompare(b.time)));
+  };
+
   const getEventColor = (type: string) => {
     switch (type) {
       case 'meeting': return 'bg-primary/20 border-primary/30 text-primary';
@@ -28,97 +46,105 @@ const CalendarView = () => {
   };
 
   return (
-    <div className="grid lg:grid-cols-3 gap-6">
-      {/* Today's schedule */}
-      <div className="lg:col-span-2 space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-xl font-bold text-foreground">Сегодня</h2>
-            <p className="text-sm text-muted-foreground">Понедельник, 15 января</p>
+    <>
+      <div className="grid lg:grid-cols-3 gap-6">
+        {/* Today's schedule */}
+        <div className="lg:col-span-2 space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-xl font-bold text-foreground">Сегодня</h2>
+              <p className="text-sm text-muted-foreground">Понедельник, 15 января</p>
+            </div>
+            <Button onClick={() => setAddEventOpen(true)}>
+              <Calendar className="w-4 h-4 mr-2" />
+              Добавить событие
+            </Button>
           </div>
-          <Button>
-            <Calendar className="w-4 h-4 mr-2" />
-            Добавить событие
-          </Button>
-        </div>
 
-        <div className="space-y-3">
-          {events.map((event, index) => (
-            <div
-              key={event.id}
-              className={cn(
-                "glass rounded-xl p-4 border-l-4 animate-slide-up",
-                getEventColor(event.type)
-              )}
-              style={{ animationDelay: `${index * 100}ms` }}
-            >
-              <div className="flex items-start justify-between">
-                <div className="flex-1">
-                  <h3 className="font-semibold text-foreground">{event.title}</h3>
-                  <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
-                    <div className="flex items-center gap-1">
-                      <Clock className="w-4 h-4" />
-                      {event.time} • {event.duration}
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <Users className="w-4 h-4" />
-                      {event.participants}
+          <div className="space-y-3">
+            {events.map((event, index) => (
+              <div
+                key={event.id}
+                className={cn(
+                  "glass rounded-xl p-4 border-l-4 animate-slide-up",
+                  getEventColor(event.type)
+                )}
+                style={{ animationDelay: `${index * 100}ms` }}
+              >
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <h3 className="font-semibold text-foreground">{event.title}</h3>
+                    <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
+                      <div className="flex items-center gap-1">
+                        <Clock className="w-4 h-4" />
+                        {event.time} • {event.duration}
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <Users className="w-4 h-4" />
+                        {event.participants}
+                      </div>
                     </div>
                   </div>
+                  <Button variant="ghost" size="sm">
+                    <Video className="w-4 h-4" />
+                  </Button>
                 </div>
-                <Button variant="ghost" size="sm">
-                  <Video className="w-4 h-4" />
-                </Button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Upcoming */}
-      <div className="space-y-4">
-        <div className="glass rounded-2xl p-6">
-          <h3 className="font-semibold text-foreground mb-4">Ближайшие события</h3>
-          <div className="space-y-3">
-            {upcomingDates.map((item, index) => (
-              <div
-                key={index}
-                className="flex items-center gap-3 p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors"
-              >
-                <div className="w-12 text-center">
-                  <p className="text-xs text-muted-foreground">{item.date.split(' ')[1]}</p>
-                  <p className="text-lg font-bold text-foreground">{item.date.split(' ')[0]}</p>
-                </div>
-                <p className="text-sm text-foreground">{item.event}</p>
               </div>
             ))}
           </div>
         </div>
 
-        {/* Quick stats */}
-        <div className="glass rounded-2xl p-6">
-          <h3 className="font-semibold text-foreground mb-4">На этой неделе</h3>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="text-center p-3 rounded-lg bg-muted/30">
-              <p className="text-2xl font-bold text-primary">8</p>
-              <p className="text-xs text-muted-foreground">Встреч</p>
+        {/* Upcoming */}
+        <div className="space-y-4">
+          <div className="glass rounded-2xl p-6">
+            <h3 className="font-semibold text-foreground mb-4">Ближайшие события</h3>
+            <div className="space-y-3">
+              {upcomingDates.map((item, index) => (
+                <div
+                  key={index}
+                  className="flex items-center gap-3 p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors"
+                >
+                  <div className="w-12 text-center">
+                    <p className="text-xs text-muted-foreground">{item.date.split(' ')[1]}</p>
+                    <p className="text-lg font-bold text-foreground">{item.date.split(' ')[0]}</p>
+                  </div>
+                  <p className="text-sm text-foreground">{item.event}</p>
+                </div>
+              ))}
             </div>
-            <div className="text-center p-3 rounded-lg bg-muted/30">
-              <p className="text-2xl font-bold text-success">3</p>
-              <p className="text-xs text-muted-foreground">С клиентами</p>
-            </div>
-            <div className="text-center p-3 rounded-lg bg-muted/30">
-              <p className="text-2xl font-bold text-warning">2</p>
-              <p className="text-xs text-muted-foreground">Дедлайна</p>
-            </div>
-            <div className="text-center p-3 rounded-lg bg-muted/30">
-              <p className="text-2xl font-bold text-chart-5">1</p>
-              <p className="text-xs text-muted-foreground">Обучение</p>
+          </div>
+
+          {/* Quick stats */}
+          <div className="glass rounded-2xl p-6">
+            <h3 className="font-semibold text-foreground mb-4">На этой неделе</h3>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="text-center p-3 rounded-lg bg-muted/30">
+                <p className="text-2xl font-bold text-primary">{events.filter(e => e.type === 'meeting').length + 4}</p>
+                <p className="text-xs text-muted-foreground">Встреч</p>
+              </div>
+              <div className="text-center p-3 rounded-lg bg-muted/30">
+                <p className="text-2xl font-bold text-success">{events.filter(e => e.type === 'client').length + 2}</p>
+                <p className="text-xs text-muted-foreground">С клиентами</p>
+              </div>
+              <div className="text-center p-3 rounded-lg bg-muted/30">
+                <p className="text-2xl font-bold text-warning">2</p>
+                <p className="text-xs text-muted-foreground">Дедлайна</p>
+              </div>
+              <div className="text-center p-3 rounded-lg bg-muted/30">
+                <p className="text-2xl font-bold text-chart-5">{events.filter(e => e.type === 'training').length}</p>
+                <p className="text-xs text-muted-foreground">Обучение</p>
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
+
+      <AddEventModal 
+        open={addEventOpen} 
+        onOpenChange={setAddEventOpen}
+        onAdd={addEvent}
+      />
+    </>
   );
 };
 
