@@ -9,7 +9,7 @@ import DiaryView from '@/components/DiaryView';
 import CalendarView from '@/components/CalendarView';
 import ChecklistsView from '@/components/ChecklistsView';
 import TelegramView from '@/components/TelegramView';
-
+import ReportReminder from '@/components/ReportReminder';
 const Index = () => {
   const { user, loading, signOut } = useAuth();
   const [activeTab, setActiveTab] = useState<TabType>('dashboard');
@@ -50,6 +50,7 @@ const Index = () => {
       <Header onLogout={signOut} />
       <Navigation activeTab={activeTab} onTabChange={setActiveTab} />
       <main className="container mx-auto px-4 py-6">
+        <ReportReminder />
         {renderContent()}
       </main>
     </div>
