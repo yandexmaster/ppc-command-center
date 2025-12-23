@@ -1,92 +1,43 @@
-// Helper to load and add font with Cyrillic support to jsPDF
-// Using a more reliable approach with proper font loading
+// Helper to load and add a Cyrillic-capable font to jsPDF.
+// We ship the font files in /public/fonts to avoid CORS issues and format mismatches.
 
-let cachedFont: string | null = null;
-let cachedBoldFont: string | null = null;
+let cachedRegular: string | null = null;
+let cachedBold: string | null = null;
 
 export const loadRobotoFont = async (doc: any): Promise<boolean> => {
   try {
-    // Use cached fonts if available
-    if (cachedFont && cachedBoldFont) {
-      doc.addFileToVFS('Roboto-Regular.ttf', cachedFont);
-      doc.addFont('Roboto-Regular.ttf', 'Roboto', 'normal');
-      doc.addFileToVFS('Roboto-Bold.ttf', cachedBoldFont);
-      doc.addFont('Roboto-Bold.ttf', 'Roboto', 'bold');
-      doc.setFont('Roboto');
-      return true;
+    // Load + cache base64 once
+    if (!cachedRegular) cachedRegular = await fetchAsBase64('/fonts/Roboto-Regular.ttf');
+    if (!cachedBold) {
+      try {
+        cachedBold = await fetchAsBase64('/fonts/Roboto-Bold.ttf');
+      } catch {
+        // Fallback: reuse regular font for bold if bold file can't be loaded
+        cachedBold = cachedRegular;
+      }
     }
 
-    // Font sources - regular and bold
-    const regularFontUrls = [
-      'https://cdn.jsdelivr.net/fontsource/fonts/roboto@latest/cyrillic-400-normal.ttf',
-      'https://fonts.gstatic.com/s/roboto/v30/KFOmCnqEu92Fr1Mu4mxK.woff2',
-    ];
-    
-    const boldFontUrls = [
-      'https://cdn.jsdelivr.net/fontsource/fonts/roboto@latest/cyrillic-700-normal.ttf',
-      'https://fonts.gstatic.com/s/roboto/v30/KFOlCnqEu92Fr1MmWUlfBBc4.woff2',
-    ];
-    
-    // Load regular font
-    let regularLoaded = false;
-    for (const url of regularFontUrls) {
-      try {
-        const response = await fetch(url, { mode: 'cors' });
-        if (!response.ok) continue;
-        
-        const arrayBuffer = await response.arrayBuffer();
-        const base64 = arrayBufferToBase64(arrayBuffer);
-        
-        cachedFont = base64;
-        doc.addFileToVFS('Roboto-Regular.ttf', base64);
-        doc.addFont('Roboto-Regular.ttf', 'Roboto', 'normal');
-        regularLoaded = true;
-        break;
-      } catch (e) {
-        console.warn('Failed to load regular font from:', url);
-        continue;
-      }
-    }
-    
-    if (!regularLoaded) {
-      console.error('Failed to load Cyrillic regular font from all sources');
-      return false;
-    }
-    
-    // Load bold font
-    let boldLoaded = false;
-    for (const url of boldFontUrls) {
-      try {
-        const response = await fetch(url, { mode: 'cors' });
-        if (!response.ok) continue;
-        
-        const arrayBuffer = await response.arrayBuffer();
-        const base64 = arrayBufferToBase64(arrayBuffer);
-        
-        cachedBoldFont = base64;
-        doc.addFileToVFS('Roboto-Bold.ttf', base64);
-        doc.addFont('Roboto-Bold.ttf', 'Roboto', 'bold');
-        boldLoaded = true;
-        break;
-      } catch (e) {
-        console.warn('Failed to load bold font from:', url);
-        continue;
-      }
-    }
-    
-    // If bold didn't load, use regular as fallback for bold
-    if (!boldLoaded && cachedFont) {
-      doc.addFileToVFS('Roboto-Bold.ttf', cachedFont);
-      doc.addFont('Roboto-Bold.ttf', 'Roboto', 'bold');
-    }
-    
-    doc.setFont('Roboto');
+    // Register fonts in jsPDF
+    doc.addFileToVFS('Roboto-Regular.ttf', cachedRegular);
+    doc.addFont('Roboto-Regular.ttf', 'Roboto', 'normal');
+
+    doc.addFileToVFS('Roboto-Bold.ttf', cachedBold);
+    doc.addFont('Roboto-Bold.ttf', 'Roboto', 'bold');
+
+    doc.setFont('Roboto', 'normal');
     return true;
   } catch (error) {
-    console.error('Failed to load Roboto font:', error);
+    console.warn('Roboto font load failed, using default font:', error);
     return false;
   }
 };
+
+async function fetchAsBase64(url: string): Promise<string> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Failed to fetch font: ${url}`);
+  const buf = await res.arrayBuffer();
+  return arrayBufferToBase64(buf);
+}
 
 function arrayBufferToBase64(buffer: ArrayBuffer): string {
   let binary = '';
