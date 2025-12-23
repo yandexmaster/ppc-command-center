@@ -37,6 +37,9 @@ export interface ProjectMetrics {
   cpc: number;
   impressions: number;
   clicks: number;
+  orders?: number;
+  payments?: number;
+  conversionToCheckin?: number;
 }
 
 export interface DiaryEntry {
