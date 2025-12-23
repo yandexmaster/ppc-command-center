@@ -1,17 +1,23 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Search, Plus, CheckSquare, FileText, Zap, Target, Users } from 'lucide-react';
+import { Search, Plus, CheckSquare, FileText, Zap, Target, Users, Paperclip } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import AddChecklistModal from './AddChecklistModal';
+
+interface AttachedFile {
+  id: string;
+  file: File;
+  name: string;
+  size: number;
+}
 
 interface Checklist {
   id: string;
   title: string;
   category: string;
-  items: number;
-  completed: number;
+  files: AttachedFile[];
   icon: any;
 }
 
@@ -20,40 +26,35 @@ const mockChecklists: Checklist[] = [
     id: '1',
     title: 'Запуск новой кампании в Яндекс.Директ',
     category: 'Яндекс',
-    items: 12,
-    completed: 8,
+    files: [],
     icon: Target,
   },
   {
     id: '2',
     title: 'Аудит рекламного аккаунта',
     category: 'Общее',
-    items: 24,
-    completed: 24,
+    files: [],
     icon: FileText,
   },
   {
     id: '3',
     title: 'Оптимизация кампаний в Google Ads',
     category: 'Google',
-    items: 15,
-    completed: 10,
+    files: [],
     icon: Zap,
   },
   {
     id: '4',
     title: 'Настройка таргета ВКонтакте',
     category: 'VK',
-    items: 18,
-    completed: 0,
+    files: [],
     icon: Users,
   },
   {
     id: '5',
     title: 'Ежедневный чек-лист специалиста',
     category: 'Ежедневно',
-    items: 8,
-    completed: 5,
+    files: [],
     icon: CheckSquare,
   },
 ];
@@ -111,27 +112,16 @@ const ChecklistsView = () => {
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredChecklists.map((checklist, index) => {
             const Icon = checklist.icon;
-            const progress = (checklist.completed / checklist.items) * 100;
-            const isComplete = progress === 100;
 
             return (
               <div
                 key={checklist.id}
-                className={cn(
-                  "glass rounded-2xl p-6 cursor-pointer transition-all duration-200 hover:scale-[1.02] animate-slide-up group",
-                  isComplete && "border-success/30"
-                )}
+                className="glass rounded-2xl p-6 cursor-pointer transition-all duration-200 hover:scale-[1.02] animate-slide-up group"
                 style={{ animationDelay: `${index * 100}ms` }}
               >
                 <div className="flex items-start justify-between mb-4">
-                  <div className={cn(
-                    "w-12 h-12 rounded-xl flex items-center justify-center",
-                    isComplete ? "bg-success/20" : "bg-primary/20"
-                  )}>
-                    <Icon className={cn(
-                      "w-6 h-6",
-                      isComplete ? "text-success" : "text-primary"
-                    )} />
+                  <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-primary/20">
+                    <Icon className="w-6 h-6 text-primary" />
                   </div>
                   <Badge variant={getCategoryColor(checklist.category) as any}>
                     {checklist.category}
@@ -142,30 +132,12 @@ const ChecklistsView = () => {
                   {checklist.title}
                 </h3>
 
-                {/* Progress bar */}
-                <div className="mb-2">
-                  <div className="h-2 bg-muted rounded-full overflow-hidden">
-                    <div
-                      className={cn(
-                        "h-full rounded-full transition-all duration-500",
-                        isComplete ? "bg-success" : "bg-primary"
-                      )}
-                      style={{ width: `${progress}%` }}
-                    />
+                {checklist.files.length > 0 && (
+                  <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                    <Paperclip className="w-4 h-4" />
+                    <span>{checklist.files.length} файл(ов)</span>
                   </div>
-                </div>
-
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">
-                    {checklist.completed} из {checklist.items} пунктов
-                  </span>
-                  <span className={cn(
-                    "font-medium",
-                    isComplete ? "text-success" : "text-foreground"
-                  )}>
-                    {progress.toFixed(0)}%
-                  </span>
-                </div>
+                )}
               </div>
             );
           })}
