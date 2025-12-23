@@ -9,11 +9,14 @@ import AddHypothesisModal from './AddHypothesisModal';
 import { toast } from 'sonner';
 import { useAgencySettings } from '@/hooks/useAgencySettings';
 
+type FilterType = 'all' | 'success' | 'failure' | 'pending';
+
 const DiaryView = () => {
   const { aiAssistantsEnabled } = useAgencySettings();
   const [entries, setEntries] = useState<DiaryEntry[]>(mockDiaryEntries);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [addModalOpen, setAddModalOpen] = useState(false);
+  const [filter, setFilter] = useState<FilterType>('all');
 
   const addEntry = (entry: DiaryEntry) => {
     setEntries([entry, ...entries]);
@@ -69,6 +72,10 @@ const DiaryView = () => {
     pending: entries.filter(e => e.status === 'pending').length,
   };
 
+  const filteredEntries = filter === 'all' 
+    ? entries 
+    : entries.filter(e => e.status === filter);
+
   return (
     <>
       <div className="space-y-6">
@@ -103,27 +110,56 @@ const DiaryView = () => {
 
         {/* Stats */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <div className="glass rounded-xl p-4 text-center">
+          <button 
+            onClick={() => setFilter('all')}
+            className={cn(
+              "glass rounded-xl p-4 text-center transition-all hover:scale-105",
+              filter === 'all' && "ring-2 ring-primary"
+            )}
+          >
             <p className="text-2xl font-bold text-foreground">{stats.total}</p>
             <p className="text-sm text-muted-foreground">Всего</p>
-          </div>
-          <div className="glass rounded-xl p-4 text-center">
+          </button>
+          <button 
+            onClick={() => setFilter('success')}
+            className={cn(
+              "glass rounded-xl p-4 text-center transition-all hover:scale-105",
+              filter === 'success' && "ring-2 ring-success"
+            )}
+          >
             <p className="text-2xl font-bold text-success">{stats.success}</p>
             <p className="text-sm text-muted-foreground">Успешных</p>
-          </div>
-          <div className="glass rounded-xl p-4 text-center">
+          </button>
+          <button 
+            onClick={() => setFilter('failure')}
+            className={cn(
+              "glass rounded-xl p-4 text-center transition-all hover:scale-105",
+              filter === 'failure' && "ring-2 ring-destructive"
+            )}
+          >
             <p className="text-2xl font-bold text-destructive">{stats.failure}</p>
             <p className="text-sm text-muted-foreground">Неудачных</p>
-          </div>
-          <div className="glass rounded-xl p-4 text-center">
+          </button>
+          <button 
+            onClick={() => setFilter('pending')}
+            className={cn(
+              "glass rounded-xl p-4 text-center transition-all hover:scale-105",
+              filter === 'pending' && "ring-2 ring-warning"
+            )}
+          >
             <p className="text-2xl font-bold text-warning">{stats.pending}</p>
             <p className="text-sm text-muted-foreground">Ожидают</p>
-          </div>
+          </button>
         </div>
 
         {/* Entries list */}
         <div className="space-y-4">
-          {entries.map((entry, index) => (
+          {filteredEntries.length === 0 ? (
+            <div className="glass rounded-2xl p-8 text-center">
+              <p className="text-muted-foreground">Нет записей для выбранного фильтра</p>
+            </div>
+          ) : (
+            filteredEntries.map((entry, index) => (
             <div
               key={entry.id}
               className="glass rounded-2xl p-6 animate-slide-up"
@@ -193,7 +229,8 @@ const DiaryView = () => {
                 </div>
               )}
             </div>
-          ))}
+          ))
+          )}
         </div>
 
         {/* AI Insights */}
