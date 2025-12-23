@@ -526,14 +526,14 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
                 mode="range"
                 defaultMonth={dateRange?.from}
                 selected={dateRange}
-                onSelect={(range) =>
-                  setDateRange(
-                    range ?? {
-                      from: startOfMonth(new Date()),
-                      to: endOfMonth(new Date()),
-                    }
-                  )
-                }
+                onSelect={(range) => {
+                  // If user clicks the same day twice, treat it as a single-day selection
+                  if (range?.from && range?.to && range.from.getTime() === range.to.getTime()) {
+                    setDateRange({ from: range.from, to: range.from });
+                  } else {
+                    setDateRange(range ?? undefined);
+                  }
+                }}
                 numberOfMonths={2}
                 locale={ru}
                 className="pointer-events-auto"
