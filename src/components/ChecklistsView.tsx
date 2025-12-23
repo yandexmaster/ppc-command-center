@@ -132,7 +132,7 @@ const ChecklistsView = () => {
                   {checklist.title}
                 </h3>
 
-                {checklist.files.length > 0 && (
+                {checklist.files && checklist.files.length > 0 && (
                   <div className="flex items-center gap-1 text-sm text-muted-foreground">
                     <Paperclip className="w-4 h-4" />
                     <span>{checklist.files.length} файл(ов)</span>
