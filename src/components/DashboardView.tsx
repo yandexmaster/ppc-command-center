@@ -1,15 +1,22 @@
+import { useState } from 'react';
 import SummaryCards from './SummaryCards';
-import FilterBar from './FilterBar';
+import FilterBar, { Filters } from './FilterBar';
 import ProjectsTable from './ProjectsTable';
 import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
 
 const DashboardView = () => {
+  const [filters, setFilters] = useState<Filters>({
+    period: '30',
+    specialist: 'all',
+    source: 'all',
+  });
+
   return (
     <div className="space-y-6">
       {/* Header with filters */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <FilterBar />
+        <FilterBar filters={filters} onFiltersChange={setFilters} />
         <Button className="w-full sm:w-auto">
           <Plus className="w-4 h-4 mr-2" />
           Добавить отчет
@@ -17,10 +24,10 @@ const DashboardView = () => {
       </div>
 
       {/* Summary cards */}
-      <SummaryCards />
+      <SummaryCards filters={filters} />
 
       {/* Projects table */}
-      <ProjectsTable />
+      <ProjectsTable filters={filters} />
     </div>
   );
 };
