@@ -74,12 +74,6 @@ const FilterBar = ({ filters, onFiltersChange }: FilterBarProps) => {
           </SelectContent>
         </Select>
       </div>
-
-      {/* More filters button */}
-      <Button variant="ghost" size="sm" className="text-muted-foreground">
-        <Filter className="w-4 h-4 mr-2" />
-        Больше фильтров
-      </Button>
     </div>
   );
 };
