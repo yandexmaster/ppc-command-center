@@ -1,16 +1,30 @@
 // Helper to load and add a Cyrillic-capable font to jsPDF.
-// We ship the font files in /public/fonts to avoid CORS issues and format mismatches.
+// Fonts are served from /public/fonts to avoid CORS issues and format mismatches.
+// Note: some "cyrillic-only" subsets do NOT include Latin digits. Use full Roboto TTFs.
+
+const FONT_VERSION = 'roboto-full-hinted-v1';
 
 let cachedRegular: string | null = null;
 let cachedBold: string | null = null;
+let cachedVersion: string | null = null;
 
 export const loadRobotoFont = async (doc: any): Promise<boolean> => {
   try {
-    // Load + cache base64 once
-    if (!cachedRegular) cachedRegular = await fetchAsBase64('/fonts/Roboto-Regular.ttf');
+    // Invalidate cache if we change font assets/version (helps when only public/ assets change)
+    if (cachedVersion !== FONT_VERSION) {
+      cachedVersion = FONT_VERSION;
+      cachedRegular = null;
+      cachedBold = null;
+    }
+
+    const regularUrl = `/fonts/Roboto-Regular.ttf?v=${FONT_VERSION}`;
+    const boldUrl = `/fonts/Roboto-Bold.ttf?v=${FONT_VERSION}`;
+
+    // Load + cache base64
+    if (!cachedRegular) cachedRegular = await fetchAsBase64(regularUrl);
     if (!cachedBold) {
       try {
-        cachedBold = await fetchAsBase64('/fonts/Roboto-Bold.ttf');
+        cachedBold = await fetchAsBase64(boldUrl);
       } catch {
         // Fallback: reuse regular font for bold if bold file can't be loaded
         cachedBold = cachedRegular;
