@@ -8,6 +8,7 @@ interface AgencySettings {
   aiAssistantsEnabled: boolean;
   agencyName: string;
   reportLanguage: ReportLanguage;
+  logoUrl: string | null;
 }
 
 export const useAgencySettings = () => {
@@ -15,6 +16,7 @@ export const useAgencySettings = () => {
     aiAssistantsEnabled: true,
     agencyName: 'Рекламное агентство',
     reportLanguage: 'en',
+    logoUrl: null,
   });
   const [loading, setLoading] = useState(true);
   const previousAiEnabled = useRef<boolean | null>(null);
@@ -31,7 +33,7 @@ export const useAgencySettings = () => {
 
       const { data } = await supabase
         .from('agency_settings')
-        .select('ai_assistants_enabled, agency_name, report_language')
+        .select('ai_assistants_enabled, agency_name, report_language, logo_url')
         .limit(1)
         .maybeSingle();
 
@@ -58,6 +60,7 @@ export const useAgencySettings = () => {
           aiAssistantsEnabled: newValue,
           agencyName: data.agency_name || 'Рекламное агентство',
           reportLanguage: (data.report_language as ReportLanguage) || 'en',
+          logoUrl: data.logo_url || null,
         });
       }
     } catch (error) {
@@ -81,7 +84,7 @@ export const useAgencySettings = () => {
           table: 'agency_settings',
         },
         (payload) => {
-          const newData = payload.new as { ai_assistants_enabled: boolean; agency_name: string; report_language: string };
+          const newData = payload.new as { ai_assistants_enabled: boolean; agency_name: string; report_language: string; logo_url: string | null };
           const newValue = newData.ai_assistants_enabled;
           
           // Show notification when value changes via realtime
@@ -103,6 +106,7 @@ export const useAgencySettings = () => {
             aiAssistantsEnabled: newValue,
             agencyName: newData.agency_name || 'Рекламное агентство',
             reportLanguage: (newData.report_language as ReportLanguage) || 'en',
+            logoUrl: newData.logo_url || null,
           });
         }
       )
@@ -117,6 +121,7 @@ export const useAgencySettings = () => {
     aiAssistantsEnabled: settings.aiAssistantsEnabled,
     agencyName: settings.agencyName,
     reportLanguage: settings.reportLanguage,
+    logoUrl: settings.logoUrl,
     loading,
     refetch: fetchSettings,
   };

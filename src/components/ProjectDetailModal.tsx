@@ -70,7 +70,7 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
   const [selectedEntry, setSelectedEntry] = useState<DiaryEntry | null>(null);
   const [isEditingKPI, setIsEditingKPI] = useState(false);
   const [editedPlanMetrics, setEditedPlanMetrics] = useState<ProjectMetrics>(project.planMetrics);
-  const { agencyName, reportLanguage } = useAgencySettings();
+  const { agencyName, reportLanguage, logoUrl } = useAgencySettings();
   const pdfText = getPdfText(reportLanguage);
   
   // Date range - default to current month
@@ -136,7 +136,7 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
     toast.success('KPI успешно обновлены');
   };
 
-  const handleDownloadReport = () => {
+  const handleDownloadReport = async () => {
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.getWidth();
     const pageHeight = doc.internal.pageSize.getHeight();
@@ -144,6 +144,39 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
     // Header with agency name
     doc.setFillColor(30, 41, 59);
     doc.rect(0, 0, pageWidth, 50, 'F');
+    
+    // Add logo if available
+    if (logoUrl) {
+      try {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        await new Promise<void>((resolve, reject) => {
+          img.onload = () => {
+            // Calculate logo dimensions (max height 25, maintain aspect ratio)
+            const maxHeight = 25;
+            const maxWidth = 40;
+            let width = img.width;
+            let height = img.height;
+            
+            if (height > maxHeight) {
+              width = (maxHeight / height) * width;
+              height = maxHeight;
+            }
+            if (width > maxWidth) {
+              height = (maxWidth / width) * height;
+              width = maxWidth;
+            }
+            
+            doc.addImage(img, 'PNG', pageWidth - width - 14, 10, width, height);
+            resolve();
+          };
+          img.onerror = () => resolve(); // Continue without logo on error
+          img.src = logoUrl;
+        });
+      } catch (e) {
+        console.error('Error loading logo:', e);
+      }
+    }
     
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(12);
@@ -160,7 +193,7 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
     const dateRangeText = dateRange?.from && dateRange?.to
       ? `${pdfText.period}: ${format(dateRange.from, 'dd.MM.yyyy')} - ${format(dateRange.to, 'dd.MM.yyyy')}`
       : pdfText.allDates;
-    doc.text(dateRangeText, pageWidth - 14, 42, { align: 'right' });
+    doc.text(dateRangeText, 14, 47);
     
     // Project info section
     doc.setTextColor(30, 41, 59);
