@@ -16,6 +16,7 @@ import { DateRange } from 'react-day-picker';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { useAgencySettings } from '@/hooks/useAgencySettings';
+import { pdfText, transliterateToLatin } from '@/lib/roboto-font';
 import { 
   BarChart, 
   Bar, 
@@ -145,47 +146,47 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
     
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(12);
-    doc.text(agencyName.toUpperCase(), 14, 15);
+    doc.text(transliterateToLatin(agencyName).toUpperCase(), 14, 15);
     
     doc.setFontSize(18);
-    doc.text('ОТЧЁТ ПО ПРОЕКТУ', 14, 30);
+    doc.text(pdfText.agencyReport, 14, 30);
     doc.setFontSize(14);
-    doc.text(project.name, 14, 42);
+    doc.text(transliterateToLatin(project.name), 14, 42);
     
     // Date range
     doc.setTextColor(200, 200, 200);
     doc.setFontSize(10);
     const dateRangeText = dateRange?.from && dateRange?.to
-      ? `Период: ${format(dateRange.from, 'dd.MM.yyyy', { locale: ru })} - ${format(dateRange.to, 'dd.MM.yyyy', { locale: ru })}`
-      : 'Все даты';
+      ? `${pdfText.period}: ${format(dateRange.from, 'dd.MM.yyyy')} - ${format(dateRange.to, 'dd.MM.yyyy')}`
+      : pdfText.allDates;
     doc.text(dateRangeText, pageWidth - 14, 42, { align: 'right' });
     
     // Project info section
     doc.setTextColor(30, 41, 59);
     doc.setFontSize(12);
-    doc.text('ИНФОРМАЦИЯ О ПРОЕКТЕ', 14, 65);
+    doc.text(pdfText.projectInfo, 14, 65);
     
     doc.setFontSize(10);
     doc.setTextColor(71, 85, 105);
-    doc.text(`Клиент: ${project.clientName}`, 14, 75);
-    doc.text(`Менеджер проекта: ${project.specialistName}`, 14, 82);
-    doc.text(`Источник трафика: ${getTrafficSourceLabel(project.trafficSource)}`, 14, 89);
-    doc.text(`Статус: ${getStatusLabel(project.status)}`, 14, 96);
+    doc.text(`${pdfText.client}: ${transliterateToLatin(project.clientName)}`, 14, 75);
+    doc.text(`${pdfText.projectManager}: ${transliterateToLatin(project.specialistName)}`, 14, 82);
+    doc.text(`${pdfText.trafficSource}: ${project.trafficSource}`, 14, 89);
+    doc.text(`${pdfText.status}: ${project.status}`, 14, 96);
     
     // KPI Summary
     doc.setTextColor(30, 41, 59);
     doc.setFontSize(12);
-    doc.text('СВОДКА КЛЮЧЕВЫХ ПОКАЗАТЕЛЕЙ', 14, 110);
+    doc.text(pdfText.kpiSummary, 14, 110);
     
     autoTable(doc, {
       startY: 115,
-      head: [['Показатель', 'Фактическое значение', 'Плановое значение', 'Выполнение']],
+      head: [[pdfText.metric, pdfText.actual, pdfText.plan, pdfText.completion]],
       body: [
-        ['Бюджет', `${project.metrics.budget.toLocaleString('ru-RU')} ₽`, `${project.planMetrics.budget.toLocaleString('ru-RU')} ₽`, `${((project.metrics.budget / project.planMetrics.budget) * 100).toFixed(1)}%`],
-        ['Количество лидов', project.metrics.leads.toString(), project.planMetrics.leads.toString(), `${((project.metrics.leads / project.planMetrics.leads) * 100).toFixed(1)}%`],
-        ['Выручка', `${project.metrics.revenue.toLocaleString('ru-RU')} ₽`, `${project.planMetrics.revenue.toLocaleString('ru-RU')} ₽`, `${((project.metrics.revenue / project.planMetrics.revenue) * 100).toFixed(1)}%`],
-        ['Стоимость лида (CPL)', `${project.metrics.cpl.toLocaleString('ru-RU')} ₽`, `${project.planMetrics.cpl.toLocaleString('ru-RU')} ₽`, '-'],
-        ['Рентабельность (ROMI)', `${project.metrics.romi}%`, `${project.planMetrics.romi}%`, '-'],
+        [pdfText.budget, `${project.metrics.budget.toLocaleString('ru-RU')} RUB`, `${project.planMetrics.budget.toLocaleString('ru-RU')} RUB`, `${((project.metrics.budget / project.planMetrics.budget) * 100).toFixed(1)}%`],
+        [pdfText.leads, project.metrics.leads.toString(), project.planMetrics.leads.toString(), `${((project.metrics.leads / project.planMetrics.leads) * 100).toFixed(1)}%`],
+        [pdfText.revenue, `${project.metrics.revenue.toLocaleString('ru-RU')} RUB`, `${project.planMetrics.revenue.toLocaleString('ru-RU')} RUB`, `${((project.metrics.revenue / project.planMetrics.revenue) * 100).toFixed(1)}%`],
+        [pdfText.cpl, `${project.metrics.cpl.toLocaleString('ru-RU')} RUB`, `${project.planMetrics.cpl.toLocaleString('ru-RU')} RUB`, '-'],
+        [pdfText.romi, `${project.metrics.romi}%`, `${project.planMetrics.romi}%`, '-'],
       ],
       theme: 'striped',
       headStyles: { fillColor: [30, 41, 59], textColor: 255 },
@@ -196,7 +197,7 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
     let currentY = (doc as any).lastAutoTable.finalY + 15;
     doc.setTextColor(30, 41, 59);
     doc.setFontSize(12);
-    doc.text('ВИЗУАЛИЗАЦИЯ: БЮДЖЕТ vs ВЫРУЧКА', 14, currentY);
+    doc.text(pdfText.budgetVsRevenue, 14, currentY);
     currentY += 10;
     
     const maxValue = Math.max(project.metrics.budget, project.metrics.revenue, project.planMetrics.budget);
@@ -205,40 +206,40 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
     // Budget bar
     doc.setFontSize(9);
     doc.setTextColor(71, 85, 105);
-    doc.text('Бюджет (факт)', 14, currentY + 5);
+    doc.text(pdfText.budgetActual, 14, currentY + 5);
     doc.setFillColor(59, 130, 246);
     const budgetWidth = (project.metrics.budget / maxValue) * barMaxWidth;
     doc.rect(60, currentY, budgetWidth, 8, 'F');
-    doc.text(`${project.metrics.budget.toLocaleString('ru-RU')} ₽`, 65 + budgetWidth, currentY + 6);
+    doc.text(`${project.metrics.budget.toLocaleString('ru-RU')} RUB`, 65 + budgetWidth, currentY + 6);
     currentY += 12;
     
     // Plan budget bar
-    doc.text('Бюджет (план)', 14, currentY + 5);
+    doc.text(pdfText.budgetPlan, 14, currentY + 5);
     doc.setFillColor(148, 163, 184);
     const planBudgetWidth = (project.planMetrics.budget / maxValue) * barMaxWidth;
     doc.rect(60, currentY, planBudgetWidth, 8, 'F');
-    doc.text(`${project.planMetrics.budget.toLocaleString('ru-RU')} ₽`, 65 + planBudgetWidth, currentY + 6);
+    doc.text(`${project.planMetrics.budget.toLocaleString('ru-RU')} RUB`, 65 + planBudgetWidth, currentY + 6);
     currentY += 12;
     
     // Revenue bar
-    doc.text('Выручка (факт)', 14, currentY + 5);
+    doc.text(pdfText.revenueActual, 14, currentY + 5);
     doc.setFillColor(34, 197, 94);
     const revenueWidth = (project.metrics.revenue / maxValue) * barMaxWidth;
     doc.rect(60, currentY, Math.min(revenueWidth, barMaxWidth), 8, 'F');
-    doc.text(`${project.metrics.revenue.toLocaleString('ru-RU')} ₽`, 65 + Math.min(revenueWidth, barMaxWidth), currentY + 6);
+    doc.text(`${project.metrics.revenue.toLocaleString('ru-RU')} RUB`, 65 + Math.min(revenueWidth, barMaxWidth), currentY + 6);
     currentY += 20;
     
     // Execution progress
     doc.setFontSize(12);
     doc.setTextColor(30, 41, 59);
-    doc.text('ПРОГРЕСС ВЫПОЛНЕНИЯ', 14, currentY);
+    doc.text(pdfText.executionProgress, 14, currentY);
     currentY += 10;
     
     // Leads progress
     doc.setFontSize(9);
     doc.setTextColor(71, 85, 105);
     const leadsProgress = Math.min((project.metrics.leads / project.planMetrics.leads) * 100, 100);
-    doc.text(`Лиды: ${leadsProgress.toFixed(1)}%`, 14, currentY + 5);
+    doc.text(`${pdfText.leads}: ${leadsProgress.toFixed(1)}%`, 14, currentY + 5);
     doc.setFillColor(229, 231, 235);
     doc.rect(60, currentY, barMaxWidth, 8, 'F');
     doc.setFillColor(leadsProgress >= 100 ? 34 : 59, leadsProgress >= 100 ? 197 : 130, leadsProgress >= 100 ? 94 : 246);
@@ -247,7 +248,7 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
     
     // Budget progress
     const budgetProgress = Math.min((project.metrics.budget / project.planMetrics.budget) * 100, 100);
-    doc.text(`Бюджет: ${budgetProgress.toFixed(1)}%`, 14, currentY + 5);
+    doc.text(`${pdfText.budget}: ${budgetProgress.toFixed(1)}%`, 14, currentY + 5);
     doc.setFillColor(229, 231, 235);
     doc.rect(60, currentY, barMaxWidth, 8, 'F');
     doc.setFillColor(budgetProgress >= 100 ? 34 : 59, budgetProgress >= 100 ? 197 : 130, budgetProgress >= 100 ? 94 : 246);
@@ -260,18 +261,18 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
     doc.rect(0, 0, pageWidth, 25, 'F');
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(14);
-    doc.text('СТАТИСТИКА ПО ДНЯМ', 14, 17);
+    doc.text(pdfText.dailyStats, 14, 17);
     
     autoTable(doc, {
       startY: 35,
-      head: [['Дата', 'Расход', 'Показы', 'Клики', 'Лиды', 'Выручка']],
+      head: [[pdfText.date, pdfText.spend, pdfText.impressions, pdfText.clicks, pdfText.leads, pdfText.revenue]],
       body: dailyData.map(day => [
         day.date,
-        `${day.spend.toLocaleString('ru-RU')} ₽`,
+        `${day.spend.toLocaleString('ru-RU')} RUB`,
         day.impressions.toLocaleString('ru-RU'),
         day.clicks.toLocaleString('ru-RU'),
         day.leads.toString(),
-        `${day.revenue.toLocaleString('ru-RU')} ₽`,
+        `${day.revenue.toLocaleString('ru-RU')} RUB`,
       ]),
       theme: 'striped',
       headStyles: { fillColor: [30, 41, 59], textColor: 255 },
@@ -282,7 +283,7 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
     const chartY = (doc as any).lastAutoTable.finalY + 15;
     doc.setTextColor(30, 41, 59);
     doc.setFontSize(12);
-    doc.text('ДИНАМИКА РАСХОДОВ', 14, chartY);
+    doc.text(pdfText.spendDynamics, 14, chartY);
     
     if (dailyData.length > 0) {
       const maxSpend = Math.max(...dailyData.map(d => d.spend));
@@ -304,7 +305,7 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
       doc.setFontSize(8);
       doc.setTextColor(148, 163, 184);
       doc.text(
-        `Сгенерировано: ${format(new Date(), 'dd.MM.yyyy HH:mm', { locale: ru })} | Страница ${i} из ${pageCount}`,
+        `${pdfText.generated}: ${format(new Date(), 'dd.MM.yyyy HH:mm')} | ${pdfText.page} ${i} ${pdfText.of} ${pageCount}`,
         pageWidth / 2,
         pageHeight - 10,
         { align: 'center' }
@@ -312,7 +313,7 @@ const ProjectDetailModal = ({ project, onClose, onUpdateProject }: ProjectDetail
     }
     
     doc.save(`report_${project.name.replace(/\s+/g, '_')}_${format(new Date(), 'yyyy-MM-dd')}.pdf`);
-    toast.success('PDF отчёт скачан');
+    toast.success('PDF report downloaded');
   };
 
   const getStatusVariant = (status: string) => {
