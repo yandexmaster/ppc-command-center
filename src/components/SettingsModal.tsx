@@ -21,7 +21,7 @@ import { currentUser } from '@/data/mockData';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
-import { Bot, Building2, FileText } from 'lucide-react';
+import { Bot, Building2, FileText, Upload, X, Image } from 'lucide-react';
 import { ReportLanguage } from '@/hooks/useAgencySettings';
 
 interface SettingsModalProps {
@@ -38,9 +38,11 @@ const SettingsModal = ({ open, onOpenChange }: SettingsModalProps) => {
   const [aiAssistantsEnabled, setAiAssistantsEnabled] = useState(true);
   const [agencyName, setAgencyName] = useState('Рекламное агентство');
   const [reportLanguage, setReportLanguage] = useState<ReportLanguage>('en');
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [loadingAiSetting, setLoadingAiSetting] = useState(false);
   const [savingAgencyName, setSavingAgencyName] = useState(false);
   const [savingLanguage, setSavingLanguage] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
 
   // Fetch agency settings on open
   useEffect(() => {
@@ -52,7 +54,7 @@ const SettingsModal = ({ open, onOpenChange }: SettingsModalProps) => {
   const fetchAgencySettings = async () => {
     const { data, error } = await supabase
       .from('agency_settings')
-      .select('ai_assistants_enabled, agency_name, report_language')
+      .select('ai_assistants_enabled, agency_name, report_language, logo_url')
       .limit(1)
       .maybeSingle();
     
@@ -60,6 +62,7 @@ const SettingsModal = ({ open, onOpenChange }: SettingsModalProps) => {
       setAiAssistantsEnabled(data.ai_assistants_enabled);
       setAgencyName(data.agency_name || 'Рекламное агентство');
       setReportLanguage((data.report_language as ReportLanguage) || 'en');
+      setLogoUrl(data.logo_url || null);
     }
   };
 
@@ -119,6 +122,80 @@ const SettingsModal = ({ open, onOpenChange }: SettingsModalProps) => {
       toast.error('Ошибка при сохранении языка');
     } finally {
       setSavingLanguage(false);
+    }
+  };
+
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      toast.error('Пожалуйста, выберите изображение');
+      return;
+    }
+
+    // Validate file size (max 2MB)
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error('Размер файла не должен превышать 2MB');
+      return;
+    }
+
+    setUploadingLogo(true);
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `logo-${Date.now()}.${fileExt}`;
+
+      // Upload to storage
+      const { error: uploadError } = await supabase.storage
+        .from('agency-logos')
+        .upload(fileName, file, { upsert: true });
+
+      if (uploadError) throw uploadError;
+
+      // Get public URL
+      const { data: urlData } = supabase.storage
+        .from('agency-logos')
+        .getPublicUrl(fileName);
+
+      const newLogoUrl = urlData.publicUrl;
+
+      // Update agency settings
+      const { error: updateError } = await supabase
+        .from('agency_settings')
+        .update({ logo_url: newLogoUrl })
+        .neq('id', '00000000-0000-0000-0000-000000000000');
+
+      if (updateError) throw updateError;
+
+      setLogoUrl(newLogoUrl);
+      toast.success('Логотип загружен');
+    } catch (error) {
+      console.error('Error uploading logo:', error);
+      toast.error('Ошибка при загрузке логотипа');
+    } finally {
+      setUploadingLogo(false);
+    }
+  };
+
+  const handleRemoveLogo = async () => {
+    setUploadingLogo(true);
+    try {
+      // Update agency settings to remove logo
+      const { error } = await supabase
+        .from('agency_settings')
+        .update({ logo_url: null })
+        .neq('id', '00000000-0000-0000-0000-000000000000');
+
+      if (error) throw error;
+
+      setLogoUrl(null);
+      toast.success('Логотип удалён');
+    } catch (error) {
+      console.error('Error removing logo:', error);
+      toast.error('Ошибка при удалении логотипа');
+    } finally {
+      setUploadingLogo(false);
     }
   };
 
@@ -223,6 +300,61 @@ const SettingsModal = ({ open, onOpenChange }: SettingsModalProps) => {
                     </div>
                     <p className="text-xs text-muted-foreground">
                       Отображается в отчётах и документах
+                    </p>
+                  </div>
+                  
+                  {/* Logo Upload */}
+                  <div className="space-y-2">
+                    <Label>Логотип агентства</Label>
+                    {logoUrl ? (
+                      <div className="flex items-center gap-3">
+                        <div className="w-16 h-16 rounded-lg border border-border overflow-hidden bg-muted flex items-center justify-center">
+                          <img 
+                            src={logoUrl} 
+                            alt="Agency logo" 
+                            className="w-full h-full object-contain"
+                          />
+                        </div>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={handleRemoveLogo}
+                          disabled={uploadingLogo}
+                          className="text-destructive"
+                        >
+                          <X className="w-4 h-4 mr-1" />
+                          Удалить
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-3">
+                        <div className="w-16 h-16 rounded-lg border border-dashed border-border bg-muted/50 flex items-center justify-center">
+                          <Image className="w-6 h-6 text-muted-foreground" />
+                        </div>
+                        <label className="cursor-pointer">
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handleLogoUpload}
+                            className="hidden"
+                            disabled={uploadingLogo}
+                          />
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            asChild
+                            disabled={uploadingLogo}
+                          >
+                            <span>
+                              <Upload className="w-4 h-4 mr-1" />
+                              {uploadingLogo ? 'Загрузка...' : 'Загрузить'}
+                            </span>
+                          </Button>
+                        </label>
+                      </div>
+                    )}
+                    <p className="text-xs text-muted-foreground">
+                      Отображается в PDF отчётах. Макс. размер: 2MB
                     </p>
                   </div>
                 </div>

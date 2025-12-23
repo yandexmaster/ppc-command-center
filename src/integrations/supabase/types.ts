@@ -20,6 +20,7 @@ export type Database = {
           ai_assistants_enabled: boolean
           created_at: string
           id: string
+          logo_url: string | null
           report_language: string
           updated_at: string
         }
@@ -28,6 +29,7 @@ export type Database = {
           ai_assistants_enabled?: boolean
           created_at?: string
           id?: string
+          logo_url?: string | null
           report_language?: string
           updated_at?: string
         }
@@ -36,6 +38,7 @@ export type Database = {
           ai_assistants_enabled?: boolean
           created_at?: string
           id?: string
+          logo_url?: string | null
           report_language?: string
           updated_at?: string
         }
