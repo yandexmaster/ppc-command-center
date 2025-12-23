@@ -143,6 +143,7 @@ const AddEventModal = ({ open, onOpenChange, onAdd, onUpdate, editingEvent }: Ad
                   <SelectItem value="1ч">1 час</SelectItem>
                   <SelectItem value="2ч">2 часа</SelectItem>
                   <SelectItem value="3ч">3 часа</SelectItem>
+                  <SelectItem value="бессрочно">Бессрочно</SelectItem>
                 </SelectContent>
               </Select>
             </div>
