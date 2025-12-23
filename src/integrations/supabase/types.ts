@@ -44,6 +44,56 @@ export type Database = {
         }
         Relationships: []
       }
+      daily_reports: {
+        Row: {
+          clicks: number
+          created_at: string
+          id: string
+          impressions: number
+          leads: number | null
+          project_id: string
+          report_date: string
+          revenue: number | null
+          spend: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          clicks?: number
+          created_at?: string
+          id?: string
+          impressions?: number
+          leads?: number | null
+          project_id: string
+          report_date?: string
+          revenue?: number | null
+          spend?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          clicks?: number
+          created_at?: string
+          id?: string
+          impressions?: number
+          leads?: number | null
+          project_id?: string
+          report_date?: string
+          revenue?: number | null
+          spend?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_reports_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
