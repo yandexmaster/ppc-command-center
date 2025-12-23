@@ -1,15 +1,53 @@
-import { X, TrendingUp, TrendingDown, Download, Edit2, Archive, Trash2, Flame } from 'lucide-react';
+import { X, Download, Edit2, Archive, Trash2, Flame, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Project } from '@/types';
 import { formatCurrency, formatNumber, getTrafficSourceLabel, getStatusLabel } from '@/data/mockData';
 import { cn } from '@/lib/utils';
+import { 
+  BarChart, 
+  Bar, 
+  XAxis, 
+  YAxis, 
+  CartesianGrid, 
+  Tooltip, 
+  ResponsiveContainer, 
+  LineChart, 
+  Line, 
+  Legend 
+} from 'recharts';
 
 interface ProjectDetailModalProps {
   project: Project;
   onClose: () => void;
 }
+
+// Mock chart data for dynamics
+const dynamicsData = [
+  { date: '25.11', cpl: 1847, romi: 4.1, spend: 7612 },
+  { date: '27.11', cpl: 1920, romi: 2.5, spend: 8100 },
+  { date: '29.11', cpl: 1780, romi: 1.2, spend: 7800 },
+  { date: '01.12', cpl: 1650, romi: -2.1, spend: 7200 },
+  { date: '03.12', cpl: 1580, romi: -4.5, spend: 6900 },
+  { date: '05.12', cpl: 1420, romi: -6.8, spend: 6500 },
+  { date: '07.12', cpl: 1350, romi: -8.2, spend: 6100 },
+  { date: '09.12', cpl: 1280, romi: -10.5, spend: 5800 },
+  { date: '11.12', cpl: 1150, romi: -12.3, spend: 5400 },
+  { date: '13.12', cpl: 1050, romi: -15.1, spend: 5100 },
+  { date: '15.12', cpl: 980, romi: -17.8, spend: 4800 },
+  { date: '17.12', cpl: 850, romi: -19.5, spend: 4500 },
+  { date: '19.12', cpl: 720, romi: -22.1, spend: 4200 },
+  { date: '21.12', cpl: 650, romi: -24.5, spend: 3900 },
+  { date: '23.12', cpl: 580, romi: -27.0, spend: 3600 },
+];
+
+// Mock change history
+const changeHistory = [
+  { date: '21.12, 22:26', user: 'Администратор', parameter: 'Плановый бюджет', from: '160000', to: '180000' },
+  { date: '19.12, 14:15', user: 'Мария (PM)', parameter: 'CPL план', from: '1200', to: '1400' },
+  { date: '15.12, 10:30', user: 'Администратор', parameter: 'Статус', from: 'Контроль', to: 'Scale' },
+];
 
 const ProjectDetailModal = ({ project, onClose }: ProjectDetailModalProps) => {
   const getStatusVariant = (status: string) => {
@@ -26,6 +64,11 @@ const ProjectDetailModal = ({ project, onClose }: ProjectDetailModalProps) => {
   const budgetExecutionPercent = (project.metrics.budget / project.planMetrics.budget) * 100;
   const conversionToCheckin = project.metrics.conversionToCheckin || 
     (project.metrics.checkins / project.metrics.leads * 100) || 0;
+
+  // Bar chart data for budget vs revenue
+  const budgetRevenueData = [
+    { name: 'Метрики', budget: project.metrics.budget, revenue: project.metrics.revenue },
+  ];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -199,6 +242,139 @@ const ProjectDetailModal = ({ project, onClose }: ProjectDetailModalProps) => {
               {budgetExecutionPercent >= 100 && (
                 <p className="text-xs text-success mt-2">Бюджет полностью освоен.</p>
               )}
+            </div>
+          </div>
+
+          {/* Visualization: Budget vs Revenue bar chart */}
+          <div className="bg-muted/30 rounded-xl p-4">
+            <h4 className="text-sm font-medium text-foreground mb-4">Визуализация Бюджет/Выручка</h4>
+            <div className="h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={budgetRevenueData} barCategoryGap="20%">
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                  <XAxis dataKey="name" stroke="hsl(var(--muted-foreground))" fontSize={12} />
+                  <YAxis 
+                    stroke="hsl(var(--muted-foreground))" 
+                    fontSize={12}
+                    tickFormatter={(value) => `₽${(value / 1000).toFixed(0)}k`}
+                  />
+                  <Tooltip 
+                    contentStyle={{ 
+                      backgroundColor: 'hsl(var(--card))', 
+                      border: '1px solid hsl(var(--border))',
+                      borderRadius: '8px'
+                    }}
+                    formatter={(value: number) => formatCurrency(value)}
+                  />
+                  <Legend />
+                  <Bar dataKey="budget" name="Бюджет" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="revenue" name="Выручка" fill="hsl(var(--chart-3))" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          {/* Dynamics chart: CPL, ROMI, Spend */}
+          <div className="bg-muted/30 rounded-xl p-4">
+            <h4 className="text-sm font-medium text-foreground mb-4">Динамика показателей</h4>
+            <div className="h-72">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={dynamicsData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                  <XAxis 
+                    dataKey="date" 
+                    stroke="hsl(var(--muted-foreground))" 
+                    fontSize={11}
+                  />
+                  <YAxis 
+                    yAxisId="left"
+                    stroke="hsl(var(--muted-foreground))" 
+                    fontSize={11}
+                    tickFormatter={(value) => `${value}%`}
+                  />
+                  <YAxis 
+                    yAxisId="right"
+                    orientation="right"
+                    stroke="hsl(var(--muted-foreground))" 
+                    fontSize={11}
+                    tickFormatter={(value) => `₽${value}`}
+                  />
+                  <Tooltip 
+                    contentStyle={{ 
+                      backgroundColor: 'hsl(var(--card))', 
+                      border: '1px solid hsl(var(--border))',
+                      borderRadius: '8px'
+                    }}
+                    formatter={(value: number, name: string) => {
+                      if (name === 'ROMI (%)') return `${value}%`;
+                      return `₽${value}`;
+                    }}
+                  />
+                  <Legend />
+                  <Line 
+                    yAxisId="right"
+                    type="monotone" 
+                    dataKey="cpl" 
+                    name="CPL (₽)" 
+                    stroke="hsl(var(--primary))" 
+                    strokeWidth={2}
+                    dot={{ r: 3 }}
+                    activeDot={{ r: 5 }}
+                  />
+                  <Line 
+                    yAxisId="left"
+                    type="monotone" 
+                    dataKey="romi" 
+                    name="ROMI (%)" 
+                    stroke="hsl(var(--warning))" 
+                    strokeWidth={2}
+                    dot={{ r: 3 }}
+                    activeDot={{ r: 5 }}
+                  />
+                  <Line 
+                    yAxisId="right"
+                    type="monotone" 
+                    dataKey="spend" 
+                    name="Расход (₽)" 
+                    stroke="hsl(var(--chart-3))" 
+                    strokeWidth={2}
+                    dot={{ r: 3 }}
+                    activeDot={{ r: 5 }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          {/* Change history table */}
+          <div className="bg-muted/30 rounded-xl p-4">
+            <div className="flex items-center gap-2 mb-4">
+              <Clock className="w-4 h-4 text-muted-foreground" />
+              <h4 className="text-sm font-medium text-foreground">История изменений</h4>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border">
+                    <th className="text-left py-2 px-3 text-muted-foreground font-medium">Дата</th>
+                    <th className="text-left py-2 px-3 text-muted-foreground font-medium">Пользователь</th>
+                    <th className="text-left py-2 px-3 text-muted-foreground font-medium">Параметр</th>
+                    <th className="text-right py-2 px-3 text-muted-foreground font-medium">Было</th>
+                    <th className="text-right py-2 px-3 text-muted-foreground font-medium">Стало</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {changeHistory.map((change, index) => (
+                    <tr key={index} className="border-b border-border/50 last:border-0">
+                      <td className="py-2 px-3 text-foreground">{change.date}</td>
+                      <td className="py-2 px-3 text-foreground">{change.user}</td>
+                      <td className="py-2 px-3 text-foreground">{change.parameter}</td>
+                      <td className="py-2 px-3 text-right text-muted-foreground">{change.from}</td>
+                      <td className="py-2 px-3 text-right text-foreground">{change.to}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
 
