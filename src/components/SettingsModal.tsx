@@ -206,7 +206,7 @@ const SettingsModal = ({ open, onOpenChange }: SettingsModalProps) => {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px] glass">
+      <DialogContent className="sm:max-w-[425px] glass max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Настройки</DialogTitle>
         </DialogHeader>
