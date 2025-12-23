@@ -111,72 +111,78 @@ const ProjectDetailModal = ({ project, onClose }: ProjectDetailModalProps) => {
         </div>
 
         {/* Content */}
-        <div className="p-6 space-y-6">
-          {/* Row 1: Main metrics (5 columns) */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            <div className="bg-muted/30 rounded-xl p-4 text-center">
-              <p className="text-xs text-muted-foreground mb-1">Показы</p>
-              <p className="text-xl font-bold text-foreground">{formatNumber(project.metrics.impressions)}</p>
-            </div>
-            <div className="bg-muted/30 rounded-xl p-4 text-center">
-              <p className="text-xs text-muted-foreground mb-1">Клики</p>
-              <p className="text-xl font-bold text-foreground">{formatNumber(project.metrics.clicks)}</p>
-            </div>
-            <div className="bg-muted/30 rounded-xl p-4 text-center">
-              <p className="text-xs text-muted-foreground mb-1">CPC</p>
-              <p className="text-xl font-bold text-foreground">{formatCurrency(project.metrics.cpc)}</p>
-            </div>
-            <div className="bg-muted/30 rounded-xl p-4 text-center">
-              <p className="text-xs text-muted-foreground mb-1">Выручка</p>
-              <p className="text-xl font-bold text-foreground">{formatCurrency(project.metrics.revenue)}</p>
-            </div>
-            <div className="bg-muted/30 rounded-xl p-4 text-center">
-              <p className="text-xs text-muted-foreground mb-1">Бюджет (расход)</p>
-              <p className="text-xl font-bold text-foreground">{formatCurrency(project.metrics.budget)}</p>
+        <div className="p-6 space-y-4">
+          {/* Row 1: Main metrics (5 columns) - like reference */}
+          <div className="bg-muted/20 rounded-xl border border-border/50 overflow-hidden">
+            <div className="grid grid-cols-5 divide-x divide-border/50">
+              <div className="p-4 text-center">
+                <p className="text-xs text-muted-foreground mb-1">Показы</p>
+                <p className="text-lg font-bold text-foreground">{formatNumber(project.metrics.impressions)}</p>
+              </div>
+              <div className="p-4 text-center">
+                <p className="text-xs text-muted-foreground mb-1">Клики</p>
+                <p className="text-lg font-bold text-foreground">{formatNumber(project.metrics.clicks)}</p>
+              </div>
+              <div className="p-4 text-center">
+                <p className="text-xs text-muted-foreground mb-1">CPC</p>
+                <p className="text-lg font-bold text-foreground">{formatCurrency(project.metrics.cpc)}</p>
+              </div>
+              <div className="p-4 text-center">
+                <p className="text-xs text-muted-foreground mb-1">Выручка</p>
+                <p className="text-lg font-bold text-foreground">{formatCurrency(project.metrics.revenue)}</p>
+              </div>
+              <div className="p-4 text-center">
+                <p className="text-xs text-muted-foreground mb-1">Бюджет (расход)</p>
+                <p className="text-lg font-bold text-foreground">{formatCurrency(project.metrics.budget)}</p>
+              </div>
             </div>
           </div>
 
           {/* Row 2: Planning metrics (5 columns) */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            <div className="bg-muted/30 rounded-xl p-4 text-center">
-              <p className="text-xs text-muted-foreground mb-1">Плановый бюджет</p>
-              <p className="text-xl font-bold text-foreground">{formatCurrency(project.planMetrics.budget)}</p>
-            </div>
-            <div className="bg-muted/30 rounded-xl p-4 text-center">
-              <p className="text-xs text-muted-foreground mb-1">ROMI</p>
-              <p className="text-xl font-bold text-success">{project.metrics.romi}%</p>
-            </div>
-            <div className="bg-muted/30 rounded-xl p-4 text-center">
-              <p className="text-xs text-muted-foreground mb-1">Источник</p>
-              <p className="text-xl font-bold text-foreground">{getTrafficSourceLabel(project.trafficSource)}</p>
-            </div>
-            <div className="bg-muted/30 rounded-xl p-4 text-center">
-              <p className="text-xs text-muted-foreground mb-1">CPL</p>
-              <p className="text-xl font-bold text-foreground">{formatCurrency(project.metrics.cpl)}</p>
-            </div>
-            <div className="bg-muted/30 rounded-xl p-4 text-center">
-              <p className="text-xs text-muted-foreground mb-1">Плановый CPL</p>
-              <p className="text-xl font-bold text-foreground">{formatCurrency(project.planMetrics.cpl)}</p>
+          <div className="bg-muted/20 rounded-xl border border-border/50 overflow-hidden">
+            <div className="grid grid-cols-5 divide-x divide-border/50">
+              <div className="p-4 text-center">
+                <p className="text-xs text-muted-foreground mb-1">Плановый бюджет</p>
+                <p className="text-lg font-bold text-foreground">{formatCurrency(project.planMetrics.budget)}</p>
+              </div>
+              <div className="p-4 text-center">
+                <p className="text-xs text-muted-foreground mb-1">ROMI</p>
+                <p className="text-lg font-bold text-success">{project.metrics.romi}%</p>
+              </div>
+              <div className="p-4 text-center">
+                <p className="text-xs text-muted-foreground mb-1">Источник</p>
+                <p className="text-lg font-bold text-foreground">{getTrafficSourceLabel(project.trafficSource)}</p>
+              </div>
+              <div className="p-4 text-center">
+                <p className="text-xs text-muted-foreground mb-1">CPL</p>
+                <p className="text-lg font-bold text-foreground">{formatCurrency(project.metrics.cpl)}</p>
+              </div>
+              <div className="p-4 text-center">
+                <p className="text-xs text-muted-foreground mb-1">Плановый CPL</p>
+                <p className="text-lg font-bold text-foreground">{formatCurrency(project.planMetrics.cpl)}</p>
+              </div>
             </div>
           </div>
 
           {/* Row 3: Conversion funnel (4 columns) */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="bg-muted/30 rounded-xl p-4 text-center">
-              <p className="text-xs text-muted-foreground mb-1">Кол-во лидов</p>
-              <p className="text-xl font-bold text-foreground">{formatNumber(project.metrics.leads)}</p>
-            </div>
-            <div className="bg-muted/30 rounded-xl p-4 text-center">
-              <p className="text-xs text-muted-foreground mb-1">Заказы</p>
-              <p className="text-xl font-bold text-foreground">{formatNumber(project.metrics.orders || Math.round(project.metrics.leads * 0.9))}</p>
-            </div>
-            <div className="bg-muted/30 rounded-xl p-4 text-center">
-              <p className="text-xs text-muted-foreground mb-1">Оплаты</p>
-              <p className="text-xl font-bold text-foreground">{formatNumber(project.metrics.payments || Math.round(project.metrics.leads * 0.88))}</p>
-            </div>
-            <div className="bg-muted/30 rounded-xl p-4 text-center">
-              <p className="text-xs text-muted-foreground mb-1">Конверсия в чекин</p>
-              <p className="text-xl font-bold text-foreground">{conversionToCheckin.toFixed(1)}%</p>
+          <div className="bg-muted/20 rounded-xl border border-border/50 overflow-hidden">
+            <div className="grid grid-cols-4 divide-x divide-border/50">
+              <div className="p-4 text-center">
+                <p className="text-xs text-muted-foreground mb-1">Кол-во лидов</p>
+                <p className="text-lg font-bold text-foreground">{formatNumber(project.metrics.leads)}</p>
+              </div>
+              <div className="p-4 text-center">
+                <p className="text-xs text-muted-foreground mb-1">Заказы</p>
+                <p className="text-lg font-bold text-foreground">{formatNumber(project.metrics.orders || Math.round(project.metrics.leads * 0.9))}</p>
+              </div>
+              <div className="p-4 text-center">
+                <p className="text-xs text-muted-foreground mb-1">Оплаты</p>
+                <p className="text-lg font-bold text-foreground">{formatNumber(project.metrics.payments || Math.round(project.metrics.leads * 0.88))}</p>
+              </div>
+              <div className="p-4 text-center">
+                <p className="text-xs text-muted-foreground mb-1">Конверсия в чекин</p>
+                <p className="text-lg font-bold text-foreground">{conversionToCheckin.toFixed(1)}%</p>
+              </div>
             </div>
           </div>
 
