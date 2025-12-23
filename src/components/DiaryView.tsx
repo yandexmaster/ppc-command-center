@@ -2,12 +2,19 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Plus, Sparkles, CheckCircle, XCircle, Clock, Lightbulb } from 'lucide-react';
-import { mockDiaryEntries } from '@/data/mockData';
+import { mockDiaryEntries, mockProjects } from '@/data/mockData';
 import { cn } from '@/lib/utils';
 import { DiaryEntry } from '@/types';
 import AddHypothesisModal from './AddHypothesisModal';
 import { toast } from 'sonner';
 import { useAgencySettings } from '@/hooks/useAgencySettings';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 type FilterType = 'all' | 'success' | 'failure' | 'pending';
 
@@ -17,6 +24,7 @@ const DiaryView = () => {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [filter, setFilter] = useState<FilterType>('all');
+  const [projectFilter, setProjectFilter] = useState<string>('all');
 
   const addEntry = (entry: DiaryEntry) => {
     setEntries([entry, ...entries]);
@@ -65,16 +73,25 @@ const DiaryView = () => {
     toast.success('Анализ завершён');
   };
 
+  // Filter by project first, then by status
+  const projectFilteredEntries = projectFilter === 'all'
+    ? entries
+    : entries.filter(e => e.projectId === projectFilter);
+
   const stats = {
-    total: entries.length,
-    success: entries.filter(e => e.status === 'success').length,
-    failure: entries.filter(e => e.status === 'failure').length,
-    pending: entries.filter(e => e.status === 'pending').length,
+    total: projectFilteredEntries.length,
+    success: projectFilteredEntries.filter(e => e.status === 'success').length,
+    failure: projectFilteredEntries.filter(e => e.status === 'failure').length,
+    pending: projectFilteredEntries.filter(e => e.status === 'pending').length,
   };
 
   const filteredEntries = filter === 'all' 
-    ? entries 
-    : entries.filter(e => e.status === filter);
+    ? projectFilteredEntries 
+    : projectFilteredEntries.filter(e => e.status === filter);
+
+  const getProjectName = (projectId: string) => {
+    return mockProjects.find(p => p.id === projectId)?.name || 'Неизвестный проект';
+  };
 
   return (
     <>
@@ -85,7 +102,20 @@ const DiaryView = () => {
             <h2 className="text-xl font-bold text-foreground">Дневник гипотез</h2>
             <p className="text-sm text-muted-foreground">Тестируйте и фиксируйте результаты</p>
           </div>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
+            <Select value={projectFilter} onValueChange={setProjectFilter}>
+              <SelectTrigger className="w-[200px]">
+                <SelectValue placeholder="Все проекты" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Все проекты</SelectItem>
+                {mockProjects.map(project => (
+                  <SelectItem key={project.id} value={project.id}>
+                    {project.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             {aiAssistantsEnabled && (
               <Button variant="outline" onClick={handleAnalyze} disabled={isAnalyzing}>
                 {isAnalyzing ? (
@@ -172,7 +202,8 @@ const DiaryView = () => {
                   </div>
                   <div>
                     <h3 className="font-semibold text-foreground">{entry.hypothesis}</h3>
-                    <p className="text-sm text-muted-foreground mt-1">Проверка: {entry.checkDate}</p>
+                    <p className="text-sm text-primary/80 mt-1">{getProjectName(entry.projectId)}</p>
+                    <p className="text-sm text-muted-foreground">Проверка: {entry.checkDate}</p>
                   </div>
                 </div>
                 <Badge variant={getStatusVariant(entry.status) as any}>
