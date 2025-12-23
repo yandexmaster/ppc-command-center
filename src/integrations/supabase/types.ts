@@ -14,16 +14,184 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          email: string
+          full_name: string | null
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          email: string
+          full_name?: string | null
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          email?: string
+          full_name?: string | null
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      project_assignments: {
+        Row: {
+          assigned_by: string | null
+          created_at: string
+          id: string
+          project_id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          assigned_by?: string | null
+          created_at?: string
+          id?: string
+          project_id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          assigned_by?: string | null
+          created_at?: string
+          id?: string
+          project_id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_assignments_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      projects: {
+        Row: {
+          budget: number | null
+          client_name: string
+          cpl: number | null
+          created_at: string
+          created_by: string | null
+          id: string
+          leads: number | null
+          name: string
+          revenue: number | null
+          romi: number | null
+          status: string | null
+          traffic_source: Database["public"]["Enums"]["traffic_source"]
+          updated_at: string
+        }
+        Insert: {
+          budget?: number | null
+          client_name: string
+          cpl?: number | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          leads?: number | null
+          name: string
+          revenue?: number | null
+          romi?: number | null
+          status?: string | null
+          traffic_source: Database["public"]["Enums"]["traffic_source"]
+          updated_at?: string
+        }
+        Update: {
+          budget?: number | null
+          client_name?: string
+          cpl?: number | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          leads?: number | null
+          name?: string
+          revenue?: number | null
+          romi?: number | null
+          status?: string | null
+          traffic_source?: Database["public"]["Enums"]["traffic_source"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          parent_user_id: string | null
+          role: Database["public"]["Enums"]["app_role"]
+          traffic_source: Database["public"]["Enums"]["traffic_source"] | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          parent_user_id?: string | null
+          role: Database["public"]["Enums"]["app_role"]
+          traffic_source?: Database["public"]["Enums"]["traffic_source"] | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          parent_user_id?: string | null
+          role?: Database["public"]["Enums"]["app_role"]
+          traffic_source?: Database["public"]["Enums"]["traffic_source"] | null
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      can_view_project: {
+        Args: { _project_id: string; _user_id: string }
+        Returns: boolean
+      }
+      get_user_traffic_source: {
+        Args: { _user_id: string }
+        Returns: Database["public"]["Enums"]["traffic_source"]
+      }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role:
+        | "admin"
+        | "department_head"
+        | "team_lead"
+        | "project_manager"
+        | "specialist"
+        | "client"
+      traffic_source:
+        | "yandex"
+        | "google"
+        | "vk"
+        | "telegram"
+        | "facebook"
+        | "avito"
+        | "market_platform"
+        | "other"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +318,25 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: [
+        "admin",
+        "department_head",
+        "team_lead",
+        "project_manager",
+        "specialist",
+        "client",
+      ],
+      traffic_source: [
+        "yandex",
+        "google",
+        "vk",
+        "telegram",
+        "facebook",
+        "avito",
+        "market_platform",
+        "other",
+      ],
+    },
   },
 } as const
